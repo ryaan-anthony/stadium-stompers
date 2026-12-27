@@ -7,6 +7,7 @@ const Snd=(()=>{
  // how loud each kind of sound sits under the engine, which always leads
  const LEVEL={crush:.5,crash:.58,panel:.42,clank:.4,glass:.3,land:.13,firework:.85,backfire:.6,ooh:1,cheer:1.75,whoop:1.7};
  const VOL=.8;
+ const STEP={800:0,1500:.00891,2300:.008,3300:.00728,4500:.02592,5800:.01811},TRIM={800:.62,1500:1.15,2300:1.2,3300:.92,4500:1,5800:1.4};
  const V8=[800,1500,2300,3300,4500,5800];
  let ac,ctx0,job,master,verb,sfx,out,ready=false,muted=false,buf={},eng=[],engGain,engLP,engSh,whine,whineG,murG,roarG,skidG,noiseB,bed,rasp,body,roar,sub,subG,lastCheer=-9,lastWhoop=-9,exc=0,lastT=0;
  const rnd=(a,b)=>a+Math.random()*(b-a),gain=(v,to)=>{const g=ac.createGain();g.gain.value=v;g.connect(to);return g},ST=(p,v,t=.06)=>p.setTargetAtTime(v,ac.currentTime,t);
@@ -21,18 +22,19 @@ const Snd=(()=>{
   bed=gain(1,master);const names=[...Object.keys(LOOPS)];for(const k in TAKES)for(let i=1;i<=TAKES[k];i++)names.push(TAKES[k]>1?k+'-'+i:k);
   await Promise.all(names.map(async n=>{try{buf[n]=await read(n)}catch(e){console.warn('Sound missing:',n)}}));
   // the engine skips the compressor, so every stab of throttle keeps its full punch
-  engGain=gain(0,pre);engGain.connect(gain(.07,verb));engSh=ac.createBiquadFilter();engSh.type='peaking';engSh.frequency.value=300;engSh.Q.value=.7;engSh.gain.value=4;engSh.connect(engGain);
+  engGain=gain(0,pre);engGain.connect(gain(.07,verb));engSh=ac.createBiquadFilter();engSh.type='peaking';engSh.frequency.value=210;engSh.Q.value=.7;engSh.gain.value=5.5;engSh.connect(engGain);
   const shape=(k,b)=>{const w=ac.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(x*k+b)-Math.tanh(b)}w.curve=c;w.oversample='2x';return w},filter=(t,f,q=.7,g=0)=>{const n=ac.createBiquadFilter();n.type=t;n.frequency.value=f;n.Q.value=q;n.gain.value=g;return n};
   const grit=shape(1.7,.12);engLP=filter('lowpass',900,.8);engLP.connect(engSh);grit.connect(engLP);
   // rasp: a little edge on top. Too much of it sounds like a tin can on a phone
   const hp=filter('highpass',700),clip=shape(4,.2),top=filter('lowpass',2600);rasp=gain(0,engGain);grit.connect(hp);hp.connect(clip);clip.connect(top);top.connect(rasp);
   // body: overdriving the deep notes makes overtones a phone speaker can actually play, so it still sounds huge
-  const deep=filter('lowpass',210),over=shape(7,.35),lo=filter('highpass',170),hi=filter('lowpass',620);body=gain(0,engGain);grit.connect(deep);deep.connect(over);over.connect(lo);lo.connect(hi);hi.connect(body);
+  const deep=filter('lowpass',210),over=shape(7,.35),lo=filter('highpass',170),hi=filter('lowpass',520);body=gain(0,engGain);grit.connect(deep);deep.connect(over);over.connect(lo);lo.connect(hi);hi.connect(body);
   // roar: rushing exhaust, pumped by each firing pulse, which turns a buzz into a roar
   const rn=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),rd=rn.getChannelData(0);for(let i=0;i<rd.length;i++)rd[i]=rnd(-1,1);const air=ac.createBufferSource();air.buffer=rn;air.loop=true;
   const ab=filter('bandpass',430,.55),ac2=filter('lowpass',1500),pump=gain(.35,ac.createGain()),rect=ac.createWaveShaper(),smooth=filter('lowpass',170);rect.curve=new Float32Array([1,.5,0,.5,1]);grit.connect(rect);rect.connect(smooth);smooth.connect(gain(1.5,pump.gain));
   roar=gain(0,engGain);air.connect(ab);ab.connect(ac2);ac2.connect(pump);pump.disconnect();pump.connect(roar);air.start();
-  for(const r of V8)if(buf['v8-'+r]){const g=gain(0,grit);eng.push({r,g,s:loop('v8-'+r,g)})}
+  // every engine note starts at the point where its bass lines up with the note below, and they all keep the same pace, so overlapping notes add up and never cancel
+  const t0=ac.currentTime+.02;for(const r of V8)if(buf['v8-'+r]){const g=gain(0,grit),s=ac.createBufferSource(),[a,l]=LOOPS['v8-'+r];s.buffer=buf['v8-'+r];s.loop=true;s.loopStart=a;s.loopEnd=a+l;s.playbackRate.value=800/r;s.connect(g);s.start(t0,a+STEP[r]);eng.push({r,g,s})}
   // supercharger: two gear-driven rotors, slightly out of tune with each other, screaming over the top
   whineG=gain(0,pre);whine=[1,1.013,2.004].map((m,i)=>{const o=ac.createOscillator();o.type=i<2?'sawtooth':'triangle';const f=filter('bandpass',2000,5);o.connect(f);f.connect(gain([.6,.5,.35][i],whineG));o.start();return{o,f,m}});
   // chest thump for headphones and speakers that can play it
@@ -58,10 +60,10 @@ const Snd=(()=>{
   mute(){muted=!muted;if(out)ST(out.gain,muted?0:VOL,.02);return muted},
   // rpm, load, hype and skid run 0..1
   update(rpm,load,hype,skid,pitch,on){if(!ready)return;const w0=ac.currentTime,r=(800+rpm*5100)*(1+.012*Math.sin(w0*5.1)+.009*Math.sin(w0*12.7+1)+.006*Math.sin(w0*23.3)),p=Math.min(1,load*Math.min(1,rpm*1.25));
-   eng.forEach((e,i)=>{const lo=eng[i-1]?.r,hi=eng[i+1]?.r;let g=1;if(r<e.r&&lo)g=Math.max(0,(r-lo)/(e.r-lo));if(r>e.r&&hi)g=Math.max(0,(hi-r)/(hi-e.r));ST(e.g.gain,Math.sin(g*1.571)*(i?1.1:.62),.02);ST(e.s.playbackRate,r/e.r*pitch,.02)});
-   ST(engLP.frequency,800+load*1500+rpm*900,.03);ST(engGain.gain,on*(.25+(1-load)*Math.max(0,.16-rpm)*2.4+load*(.25+rpm*.11)),load>.5?.02:.07);ST(rasp.gain,.02+p*.09,.03);ST(body.gain,.12+p*.5,.03);ST(roar.gain,.1+p*1.5,.03);
-   for(const w of whine){const f=Math.min(9000,r/60*31*w.m*pitch);ST(w.o.frequency,f,.025);ST(w.f.frequency,f,.025)}ST(whineG.gain,on*(.004+load*(.03+rpm*.07)),load>.5?.03:.12);
-   ST(sub.frequency,Math.max(34,Math.min(72,r/60*1.05)),.04);ST(subG.gain,on*(.015+p*.3),.03);
+   eng.forEach((e,i)=>{const lo=eng[i-1]?.r,hi=eng[i+1]?.r;let g=1;if(r<e.r&&lo)g=Math.max(0,(r-lo)/(e.r-lo));if(r>e.r&&hi)g=Math.max(0,(hi-r)/(hi-e.r));ST(e.g.gain,g*TRIM[e.r],.02);ST(e.s.playbackRate,r/e.r*pitch,.02)});
+   ST(engLP.frequency,800+load*1500+rpm*900,.03);ST(engGain.gain,on*(.25+(1-load)*Math.max(0,.16-rpm)*2.4+load*(.22+rpm*.15)),load>.5?.02:.07);ST(rasp.gain,.02+p*.09,.03);ST(body.gain,.16+p*.58,.03);ST(roar.gain,.1+p*1.5,.03);
+   for(const w of whine){const f=Math.min(9000,r/60*31*w.m*pitch);ST(w.o.frequency,f,.025);ST(w.f.frequency,f,.025)}ST(whineG.gain,on*(.002+load*(.012+rpm*.026)),load>.5?.03:.12);
+   ST(sub.frequency,Math.max(34,Math.min(72,r/60*1.05)),.04);ST(subG.gain,on*(.02+p*.4),.03);
    // the crowd reacts to what just happened, then takes several seconds to settle; at full throttle the engine buries it
    const t=ac.currentTime;exc*=Math.exp(-(t-lastT)/4.5);lastT=t;const lift=Math.min(1,hype**1.6*.75+exc*.5);ST(bed.gain,1-.5*p*on,p>.5?.05:.16);
    ST(murG.gain,.8*(1-lift*.6),.4);ST(roarG.gain,.06+lift*1.7,exc>.5?.25:.8);ST(skidG.gain,skid*.16,.06)}

@@ -397,7 +397,7 @@ const thumb={down(e){padAt();const on=leadF==null&&onPad(e.clientX,e.clientY);fi
  up(e){const f=fingers.get(e.pointerId);if(!f)return;fingers.delete(e.pointerId);if(leadF===e.pointerId)leadF=null;if(e.type=='pointerup'&&!f.moved&&clock-f.t<.24)action()},
  clear(){fingers.clear();leadF=null},
  // left/right of the pad's centre is how hard to steer; low on the pad brakes then backs up, low and to a side spins donuts
- read(){const f=fingers.get(leadF);if(!f)return null;const dx=f.x-pad.x,dy=f.y-pad.y,q=cl((Math.abs(dx)-9)/(RING-9));return{f,s:Math.sign(dx)*q**1.35,pull:dy>RING*.6,side:dx,dy}}};
+ read(){const f=fingers.get(leadF);if(!f)return null;const dx=f.x-pad.x,dy=f.y-pad.y,q=cl((Math.abs(dx)-11)/(RING-11));return{f,s:Math.sign(dx)*q**1.5,pull:dy>RING*.6,side:dx,dy}}};
 const ptr={id:null,x:0,y:0,on:false,truck:false,t:0,held:false};const old=new Map(),keys={};
 const scr=()=>{const v=V(P.x,P.y+1.6,P.z).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]};
 const truckPx=()=>{const d=cam.position.distanceTo(V(P.x,P.y,P.z));return Math.max(52,3.1*innerHeight/(2*Math.tan(cam.fov*PI/360)*d))};
@@ -507,7 +507,7 @@ function step(dt){clock+=dt;const t=TR[cur],playing=mode=='play'&&!P.over;P.vm=t
   else if(ptr.on&&!ptr.done){
    // a touch picks a direction in the arena, not on the screen, so the camera can swing behind the truck while the finger stays put
    if(ptr.ax==null||Math.hypot(ptr.x-ptr.ax,ptr.y-ptr.ay)>24){const[sx,sy]=scr();ptr.ax=ptr.x;ptr.ay=ptr.y;P.head=camYaw-Math.atan2(ptr.x-sx,sy-ptr.y)}want=P.head;go=1}P.spinning=donut;
-  const th=P.th=drive=='thumb'?thumb.read():null;P.pull=false;P.dn=1;if(th){go=1;if(th.pull&&Math.abs(th.side)>24&&(P.spun||spd<9)&&P.air<.3){donut=true;P.dn=th.side>0?-1:1}else P.pull=th.pull;want=P.yaw-th.s*.8}P.spun=donut;
+  const th=P.th=drive=='thumb'?thumb.read():null;P.pull=false;P.dn=1;if(th){go=1;if(th.pull&&Math.abs(th.side)>24&&(P.spun||spd<9)&&P.air<.3){donut=true;P.dn=th.side>0?-1:1}else P.pull=th.pull;want=P.yaw-th.s*.76}P.spun=donut;
   const kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),ky=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0);if(kx||ky){want=ky<0&&!kx?P.yaw-3:P.yaw-kx*1.1;go=1}
   if(keys.Shift){donut=P.air<.3;P.dn=1}}
  const f=PV.dot(fw),gnd=P.air<.1;let err=want===null?0:Math.atan2(Math.sin(want-P.yaw),Math.cos(want-P.yaw));
