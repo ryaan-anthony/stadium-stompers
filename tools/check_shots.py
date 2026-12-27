@@ -21,7 +21,7 @@ def menu(i):  # is the start button still where the menu shows it?
     return sum(px[a, b][0] > 225 and 45 < px[a, b][1] < 115 and px[a, b][2] < 85 for a in range(60) for b in range(12)) > 250
 mode = sys.argv[1] if len(sys.argv) > 1 else "all"
 if mode == "ready":
-    i = shot(sys.argv[2]); dirt, colours = stats(i); b = button(i); print(f"dirt {dirt:.0%}, {colours} colours, button {b}"); sys.exit(not (colours > 40 and b))
+    i = shot(sys.argv[2]); dirt, colours = stats(i); b = button(i); print(f"dirt {dirt:.0%}, {colours} colours, button {b}"); sys.exit(not (colours > 40 and dirt > .1 and b))
 if mode == "gone":
     b = menu(shot(sys.argv[2])); print("start button", "still there" if b else "gone"); sys.exit(b)
 if mode == "button":
