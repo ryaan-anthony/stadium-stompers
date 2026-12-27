@@ -58,37 +58,74 @@ try {
     check(`holding ${deg} degrees turns once, camera follows`, Math.abs(r.turned - Math.abs(deg)) < 25 && r.behind < 20, `turned ${r.turned}, camera off by ${r.behind}`);
   }
 
-  // Slide steering: the thumb can rest anywhere, sliding sideways turns, letting it drift back goes straight.
+  // Pad steering: the pad never moves, resting in the middle drives straight, off to a side turns, low backs up,
+  // and touches away from it don't drive but still do tricks.
   await page.evaluate(() => __g.setDrive('thumb'));
   const slide = await page.evaluate(() => {
     const finger = (type, x, y, id = 1) => (type === 'down' ? document.getElementById('c') : window).dispatchEvent(new PointerEvent('pointer' + type, { clientX: x, clientY: y, pointerId: id, bubbles: true }));
     const wrap = v => Math.atan2(Math.sin(v), Math.cos(v)), degrees = v => Math.round(v * 180 / Math.PI);
     fresh(0, -4, 28, Math.PI / 2, 8, 0);
-    finger('down', 700, 300);
+    __g.draw(1 / 60);
+    const box = () => { const b = document.getElementById('ring').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+    const [x, y0] = box();
+    finger('down', x, y0);
     steps(40);
     let y = __g.P.yaw;
     const straight = Math.abs(degrees(wrap(y - Math.PI / 2)));
-    finger('move', 770, 300);
+    finger('move', x + 120, y0);
     let time = 0, total = 0;
     while (total < Math.PI && time < 8) { steps(1); time += 1 / 60; total += Math.abs(wrap(__g.P.yaw - y)); y = __g.P.yaw; }
-    finger('move', 708, 300);
+    __g.draw(1 / 60);
+    const still = Math.hypot(box()[0] - x, box()[1] - y0) < 1;
+    finger('move', x + 5, y0);
     steps(30);
     y = __g.P.yaw;
     steps(60);
     const after = Math.abs(degrees(wrap(__g.P.yaw - y)));
-    finger('move', 708, 370);
+    finger('move', x, y0 + 55);
     let slowest = 9;
     for (let i = 0; i < 300; i++) { steps(1); slowest = Math.min(slowest, __g.PV.dot(vec(0, 0, 1).applyQuaternion(__g.PQ))); }
-    const back = slowest < -4;
-    finger('up', 708, 370);
+    finger('up', x, y0 + 55);
     steps(120);
+    finger('down', 90, 120);
+    steps(40);
+    const elsewhere = !__g.ctl.go;
+    finger('up', 90, 120);
     __g.P.cd = 0;
-    finger('down', 300, 200);
+    finger('down', 90, 120);
     steps(4);
-    finger('up', 300, 200);
-    return { straight, time, after, back, slowest, trick: __g.P.act > 1 };
+    finger('up', 90, 120);
+    return { straight, time, still, after, back: slowest < -4, elsewhere, trick: __g.P.act > 1 };
   });
-  check('slide steering', slide.straight < 4 && slide.time < 3.6 && slide.after < 10 && slide.back && slide.trick, `half turn in ${slide.time.toFixed(1)}s, ${JSON.stringify(slide)}`);
+  check('pad steering', slide.straight < 4 && slide.time < 3.6 && slide.still && slide.after < 10 && slide.back && slide.elsewhere && slide.trick, `half turn in ${slide.time.toFixed(1)}s, ${JSON.stringify(slide)}`);
+
+  // On a sideways phone the parked truck sits above the pad, not under it.
+  const gap = await page.evaluate(() => {
+    fresh(0, -55, 0, Math.PI / 2, 0, 0);
+    for (let i = 0; i < 90; i++) { __g.step(1 / 60); __g.camera(1 / 60); }
+    __g.draw(1 / 60);
+    __g.cam.updateMatrixWorld();
+    const tyres = (1 - vec(__g.P.x - 2.8, 0.1, __g.P.z).project(__g.cam).y) / 2 * innerHeight;
+    return document.getElementById('ring').getBoundingClientRect().top - tyres;
+  });
+  check('truck drives above the pad', gap > -14, `${gap.toFixed(0)} px`);
+
+  // Nothing is parked in a run-up or a landing: vehicles only sit between the ramps of the crush line and the bus jump.
+  const parked = await page.evaluate(() => __g.cars.filter(c => Math.abs(c.x) > 13 || Math.abs(Math.abs(c.z) - 47) > 1).length);
+  check('run-ups and landings are clear', parked === 0);
+
+  // A long, hard turn keeps going forward. It used to read as being stuck and jump into reverse.
+  const hard = await page.evaluate(() => {
+    let reversed = 0;
+    for (let truck = 0; truck < __g.TR.length; truck++) for (const side of ['ArrowLeft', 'ArrowRight']) {
+      fresh(truck, -50, 12, Math.PI / 2, 18, 0);
+      __g.keys.ArrowUp = __g.keys[side] = true;
+      for (let i = 0; i < 300; i++) { steps(1); reversed += __g.P.rev > 0; }
+      __g.keys.ArrowUp = __g.keys[side] = false;
+    }
+    return reversed;
+  });
+  check('hard turns never drop into reverse', hard === 0, `${hard} frames`);
 
   // Trucks are locked in during a round and can be picked again afterwards.
   const picker = await page.evaluate(() => {
@@ -107,7 +144,7 @@ try {
   check('trucks only switch between rounds', !picker.during && picker.locked && picker.after && picker.picked === 'Moonshot');
 
   // Straight runs over the ramps stay upright and at a believable height.
-  for (const [name, at] of [['centre jump', [-55, 0, Math.PI / 2, 0, 0]], ['car lane', [-46, -39, Math.PI / 2, 18, 0]], ['bus lane', [-46, 39, Math.PI / 2, 18, 0]], ['end jumps', [-71, -41, 0, 0, 14]]]) {
+  for (const [name, at] of [['centre jump', [-55, 0, Math.PI / 2, 0, 0]], ['centre jump from the side', [0, 40, Math.PI, 0, 0]], ['crush line, slow', [-34, -47, Math.PI / 2, 4, 0]], ['crush line, flat out', [-72, -47, Math.PI / 2, 0, 0]], ['bus jump', [-72, 47, Math.PI / 2, 0, 0]], ['bus jump, other way', [72, 47, -Math.PI / 2, 0, 0]]]) {
     const r = await page.evaluate(at => {
       fresh(3, ...at);
       __g.keys.ArrowUp = 1;
@@ -148,9 +185,9 @@ try {
         o.flips = __g.P.flips - before;
         return o;
       };
-      return { kick: run([64, 13, -Math.PI / 2, -6, 0], 260), pack: run([62, -15, -Math.PI / 2, -8, 0], 220), slow: run([50, 34, 0, 0, 3], 240), fast: run([-50, -14, Math.PI, 0, -14], 240) };
+      return { kick: run([65, 24, -Math.PI / 2, -6, 0], 230), pack: run([-5, 24, -Math.PI / 2, -8, 0], 215), slow: run([-68, 24, -Math.PI / 2, -3, 0], 240), fast: run([50, -24, Math.PI / 2, 14, 0], 240), line: run([72, 24, -Math.PI / 2, 0, 0], 720) };
     }, truck);
-    check(`truck ${truck + 1} on the staple ramps`, r.kick.air > 1.7 && r.kick.up > .6 && r.pack.wheelie > 1.2 && r.pack.air < 1 && r.slow.flips === 1 && r.fast.flips === 1 && r.slow.up > .6 && r.fast.up > .6, `kicker ${r.kick.air.toFixed(1)}s of air, wheelie ${r.pack.wheelie.toFixed(1)}s, wall flips ${r.slow.flips + r.fast.flips}`);
+    check(`truck ${truck + 1} on the staple ramps`, r.kick.air > 1.7 && r.kick.up > .6 && r.pack.wheelie > 1.2 && r.pack.air < 1 && r.slow.flips === 1 && r.fast.flips === 1 && r.slow.up > .6 && r.fast.up > .6 && r.line.air > 1.6 && r.line.wheelie > .7 && r.line.flips >= 1 && r.line.up > .5, `kicker ${r.kick.air.toFixed(1)}s of air, wheelie ${r.pack.wheelie.toFixed(1)}s, wall flips ${r.slow.flips + r.fast.flips}; in one run: ${r.line.air.toFixed(1)}s, ${r.line.wheelie.toFixed(1)}s, ${r.line.flips} flips, tilt ${r.line.up.toFixed(2)}`);
   }
 
   // Every truck can land a backflip off the centre jump.
@@ -200,28 +237,31 @@ try {
     check(`truck ${truck + 1} breaks apart and is repaired`, r.hood === 1 && r.shell === r.total && r.resting && r.after === 0 && r.junk === 0);
   }
 
-  // The engine: chops at idle, works in bursts while cruising, uses exactly two gears and never shifts in the air.
+  // The engine: chops at idle, roars without a break while the gas is held straight, bursts through turns and on
+  // lift-off, and uses exactly two gears that never shift in the air.
   const engine = await page.evaluate(() => {
-    fresh(0, -4, 28, Math.PI / 2, 0, 0);
-    let bursts = 0, off = 0, last = 0, airShift = 0, gear = __g.P.gear;
+    fresh(0, -75, 12, Math.PI / 2, 0, 0);
     const gears = new Set();
-    steps(60);
-    const idle = __g.P.rpm;
-    __g.keys.ArrowUp = true;
-    for (let i = 0; i < 480; i++) {
-      steps(1);
-      const { foot, air } = __g.P;
-      bursts += foot && !last;
-      off += !foot;
-      last = foot;
-      airShift += air > 0.05 && gear !== __g.P.gear;
-      gear = __g.P.gear;
-      gears.add(gear);
-    }
-    __g.keys.ArrowUp = false;
-    return { idle, bursts, off: off / 480, gears: [...gears].join('+'), airShift };
+    let last = 0, airShift = 0, gear = __g.P.gear;
+    const drive = (keys, n) => {
+      for (const k of ['ArrowUp', 'ArrowLeft']) __g.keys[k] = keys.includes(k);
+      let bursts = 0, off = 0;
+      for (let i = 0; i < n; i++) {
+        steps(1);
+        const P = __g.P, on = P.foot > .5;
+        bursts += on && !last; off += !on; last = on;
+        airShift += P.air > .05 && gear !== P.gear;
+        gear = P.gear; gears.add(gear);
+      }
+      return { bursts, off };
+    };
+    drive([], 60);
+    const idle = __g.P.rpm, straight = drive(['ArrowUp'], 240), turn = drive(['ArrowUp', 'ArrowLeft'], 180);
+    drive(['ArrowUp'], 60);
+    const lift = drive([], 90), quiet = drive([], 60);
+    return { idle, straight, turn, lift: lift.bursts, quiet: quiet.bursts, gears: [...gears].join('+'), airShift };
   });
-  check('engine idles, bursts and uses two gears', engine.idle < 0.1 && engine.bursts >= 5 && engine.off > 0.12 && engine.off < 0.6 && engine.gears === '1+2' && !engine.airShift, JSON.stringify(engine));
+  check('engine roars on the gas, bursts in turns and on lift-off', engine.idle < .1 && engine.straight.bursts <= 2 && engine.straight.off < 14 && engine.turn.bursts >= 3 && engine.lift >= 2 && engine.quiet === 0 && engine.gears === '1+2' && !engine.airShift, JSON.stringify(engine));
 
   // Two minutes of random driving never breaks the simulation or leaves the arena.
   const bad = await page.evaluate(() => {

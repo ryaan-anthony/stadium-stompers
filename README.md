@@ -16,15 +16,15 @@ It needs no build step and no internet connection.
 
 There are two ways to steer. Pick one at the top right of the start screen; the game remembers it.
 
-**Slide** (the default): rest a thumb anywhere, so it never covers what's ahead.
+**Pad** (the default): a steering pad that never moves, low in the middle of the screen behind the truck.
 
 | Do this | Truck does this |
 | --- | --- |
-| Hold a thumb down | Drives |
-| Slide it left or right | Steers; slide further to turn harder |
-| Pull it down | Brakes, then backs up |
-| Pull it down and to one side while slow | Donuts |
-| Quick tap anywhere, with either thumb | Wheelie and the truck's special effect, or a backflip in mid-air |
+| Hold the middle of the pad | Drives straight |
+| Hold it off to one side | Steers; further out turns harder |
+| Hold it low | Brakes, then backs up |
+| Hold it low and to one side while slow | Donuts |
+| Quick tap anywhere | Wheelie and the truck's special effect, or a backflip in mid-air |
 
 **Point**: touch the arena and the truck drives that way. Tap the truck for tricks, or hold it while stopped for donuts.
 
@@ -32,10 +32,12 @@ On a keyboard: arrow keys to drive, space for tricks, shift for donuts, 1 to 5 t
 
 ## The track
 
-- **Tabletop:** the big four-way jump in the middle, plus both race lanes and the end zones
-- **Kickers:** two short, steep ramps for the most hang time
-- **8-packs:** two low ramps laced with buried tires that stand the truck up on its back wheels
-- **Backflip walls:** two steep dirt faces against shipping containers; drive straight at one and the truck flips over backward
+Five straight lanes run the length of the floor. Vehicles only sit between ramps, so every run-up and landing is clear.
+
+- **Centre:** the big four-way tabletop with the ring of fire, jumpable from the ends and the sides
+- **Two trick lanes, one each way:** a steep kicker, then an 8-pack of buried tires that stands the truck on its back wheels, then a backflip wall against shipping containers. One clean run hits all three
+- **Crush line:** low ramps that roll straight onto eight cars
+- **Bus jump:** two tall ramps over a pickup, a van, a bus, a camper and a sedan
 
 ## What's where
 
