@@ -1,0 +1,14 @@
+{
+  "name": "stadium-stompers",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A kids' monster truck arena game",
+  "scripts": {
+    "start": "node tests/serve.mjs",
+    "test": "node tests/playtest.mjs",
+    "pictures": "node tools/pictures.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}
