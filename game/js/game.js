@@ -35,10 +35,10 @@ const loop=(off,N)=>{ // evenly spaced points on the outline
   o.push([x,z,nx,nz])}return{o,P}};
 const hills=[ // x z turn height flat ramp halfWidth side : laid out like a real show floor
  [0,0,PI/2,3.7,2.8,10.5,5.5,3.500],[0,0,0,3.7,2.8,10.5,5.5,3.500],                       // four-way table jump, centre
- [-16,-27,PI/2,2.4,1,6.6,4.6,2.4],[16,-27,PI/2,2.4,1,6.6,4.6,2.4],               // race lane 1: ramp, cars, ramp
- [-16,27,PI/2,2.4,1,6.6,4.6,2.4],[16,27,PI/2,2.4,1,6.6,4.6,2.4],                 // race lane 2: ramp, bus, ramp
- [-49,-14,0,2.1,1,6,4,2.4],[-49,14,0,2.1,1,6,4,2.4],[49,-14,0,2.1,1,6,4,2.4],[49,14,0,2.1,1,6,4,2.4], // end-zone jumps
- [-28,-11.5,1.05,1.8,.8,5.6,3.6,2.2],[28,11.5,1.05,1.8,.8,5.6,3.6,2.2],[-28,11.5,-1.05,1.8,.8,5.6,3.6,2.2],[28,-11.5,-1.05,1.8,.8,5.6,3.6,2.2], // angled kickers
+ [-16,-27,PI/2,2.9,1,7,4.6,2.4],[16,-27,PI/2,2.9,1,7,4.6,2.4],               // race lane 1: ramp, cars, ramp
+ [-16,27,PI/2,2.9,1,7,4.6,2.4],[16,27,PI/2,2.9,1,7,4.6,2.4],                 // race lane 2: ramp, bus, ramp
+ [-49,-14,0,2.6,1,6.4,4,2.4],[-49,14,0,2.6,1,6.4,4,2.4],[49,-14,0,2.6,1,6.4,4,2.4],[49,14,0,2.6,1,6.4,4,2.4], // end-zone jumps
+ [-28,-11.5,1.05,2.2,.8,5.8,3.6,2.2],[28,11.5,1.05,2.2,.8,5.8,3.6,2.2],[-28,11.5,-1.05,2.2,.8,5.8,3.6,2.2],[28,-11.5,-1.05,2.2,.8,5.8,3.6,2.2], // angled kickers
  [-33,27,PI/2,.8,0,2.6,4.4,2],[-39,27,PI/2,.8,0,2.6,4.4,2],[33,-27,PI/2,.8,0,2.6,4.4,2],[39,-27,PI/2,.8,0,2.6,4.4,2] // rollers
 ].map(([x,z,a,H,f,r,w,s])=>({x,z,c:Math.cos(a),s:Math.sin(a),H,f,r,w,sd:s}));
 const berm=(x,z)=>{const ex=Math.abs(x)-AX+CR,ez=Math.abs(z)-AZ+CR;if(ex<0||ez<0)return 0;const q=cl((edge(x,z)+8)/7.5);return 1.7*q*q*(3-2*q)*cl(Math.min(ex,ez)/9)}; // banked corners
@@ -336,7 +336,7 @@ function sub(dt){axes();fF.set(0,-G,0);tQ.set(0,0,0);let on=0;
   if(fl){const left=P.fT;if(P.rot<5.1){const need=-(2*PI-P.rot)/Math.max(.2,left-.52);ta+=cl((cl(need,-7.5,7.5)-wx)*12,-40,40);k=0;d=0}else{k=16;d=5.5}}
   if(k){tA.set(-PV.x*.012,1,-PV.z*.012);const vh=Math.hypot(PV.x,PV.z)||1;tA.x-=PV.x/vh*cl(PV.y/14,-.4,.35);tA.z-=PV.z/vh*cl(PV.y/14,-.4,.35);tA.normalize();tB.crossVectors(up_,tA);ta+=tB.dot(ax)*k-wx*d;tf+=tB.dot(fw)*k-wz*d;tu-=wy*.6}}
  PW.addScaledVector(ax,ta*dt).addScaledVector(up_,tu*dt).addScaledVector(fw,tf*dt);if(PW.lengthSq()>81)PW.setLength(9);
- PV.addScaledVector(fF,dt);if(PV.y>6.9&&!(P.fT>0))PV.y-=(PV.y-6.9)*Math.min(1,dt*26);PV.x*=1-.02*dt;PV.z*=1-.02*dt;PP.addScaledVector(PV,dt);
+ PV.addScaledVector(fF,dt);if(PV.y>9&&!(P.fT>0))PV.y-=(PV.y-9)*Math.min(1,dt*26);PV.x*=1-.02*dt;PV.z*=1-.02*dt;PP.addScaledVector(PV,dt);
  dq.set(PW.x*dt/2,PW.y*dt/2,PW.z*dt/2,0).multiply(PQ);PQ.set(PQ.x+dq.x,PQ.y+dq.y,PQ.z+dq.z,PQ.w+dq.w).normalize();
  const fl=ground(PP.x,PP.z)+.35;if(PP.y<fl){PP.y=fl;PV.y=Math.max(0,PV.y)}return on}
 const fly=()=>{let x=PP.x,y=PP.y,z=PP.z,v=PV.y,t=0;while(t<4){t+=.04;v-=G*.04;y+=v*.04;x+=PV.x*.04;z+=PV.z*.04;const q=edge(x,z)>-3;if(y<(q?0:terr(x,z))+1.95)break}return t};
@@ -353,9 +353,9 @@ function step(dt){clock+=dt;const t=TR[cur],playing=mode=='play';P.vm=t.max;
  // turn in slowly, power out: the target speed drops with how sharp the turn is
  let vt=t.max*.92*(1-.7*cl((Math.abs(err)-.15)/1.1));if(P.boost>0){vt+=9;P.boost-=dt}
  if(go&&Math.abs(f)<1.6&&gnd)P.stuck+=dt;else P.stuck=Math.max(0,P.stuck-dt);if(P.stuck>.8&&P.rev<=0){P.rev=1.1;P.stuck=0}P.rev-=dt;const back=P.rev>0&&go;
- let a=0,br=0;if(donut){a=9.5}else if(back){a=cl((-8-f)*2.5,-9,9)}else if(go){a=cl((vt-f)*2.2,-7,(t.acc+(P.boost>0?7:0))*(1+1.5*(1-cl((f-5)/11))));if(ctl.wh>0)a=Math.max(a,t.acc)}else{a=cl(-f*1.1,-3.5,3.5);br=Math.abs(f)<1.5?6:.8}
+ let a=0,br=0;if(donut){a=9.5}else if(back){a=cl((-8-f)*2.5,-9,9)}else if(go){a=cl((vt-f)*2.2,-7,(t.acc+(P.boost>0?7:0))*(1+2.6*(1-cl((f-7)/12))));if(ctl.wh>0)a=Math.max(a,t.acc)}else{a=cl(-f*1.1,-3.5,3.5);br=Math.abs(f)<1.5?6:.8}
  if(!gnd)a=go||P.fT>0?10:-2;// low-end torque: paddle tyres dig in hardest from a standstill, easing off by about 60% of top speed
- ctl.dig=go&&!donut&&!back&&Math.abs(err)<.6?1+.55*(1-cl((f-5)/11)):1;
+ ctl.dig=go&&!donut&&!back&&Math.abs(err)<.6?1+1.1*(1-cl((f-7)/12)):1;
  ctl.a=a;ctl.brake=br;ctl.go=go||donut?1:0;ctl.donut=donut;ctl.wh=Math.max(0,ctl.wh-dt);
  const ts=donut?.5:cl(err*1.1-PW.y*.22,-.5,.5)*(back?-1:1)*(1-.45*cl((Math.abs(f)-10)/16));ctl.st+=(ts-ctl.st)*cl(dt*6);ctl.yr=donut?3.9:go?cl(err*2.1,-1.7,1.7):0;
  if(donut){const k=1-1.6*dt;PV.x*=k;PV.z*=k;P.donA+=Math.max(0,PW.y)*dt;if(P.donA>2*PI){P.donA-=2*PI;P.don++;wow(P.don>2?'Mega donut':'Donut',80+P.don*20,9)}}else{P.don=0;P.donA=0}

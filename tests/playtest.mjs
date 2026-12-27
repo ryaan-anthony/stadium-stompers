@@ -63,7 +63,7 @@ try {
       __g.keys.ArrowUp = 0;
       return { up, high };
     }, at);
-    check(`${name} lands upright`, r.up > .5 && r.high < 6, `lowest tilt ${r.up.toFixed(2)}, height ${r.high.toFixed(1)}`);
+    check(`${name} lands upright`, r.up > .5 && r.high < 8, `lowest tilt ${r.up.toFixed(2)}, height ${r.high.toFixed(1)}`);
   }
 
   // Quick launch: strong pull from a standstill, and a short run-up is enough for a real jump.
@@ -80,7 +80,7 @@ try {
       __g.keys.ArrowUp = 0;
       return { speed, air };
     }, truck);
-    check(`truck ${truck + 1} launches hard`, r.speed > 5.5 && r.air > .9, `speed ${r.speed.toFixed(1)} after half a second, ${r.air.toFixed(2)}s of air`);
+    check(`truck ${truck + 1} launches hard`, r.speed > 7.5 && r.air > 1.4, `speed ${r.speed.toFixed(1)} after half a second, ${r.air.toFixed(2)}s of air`);
   }
 
   // Every truck can land a backflip off the centre jump.
