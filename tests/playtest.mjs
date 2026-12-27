@@ -200,6 +200,29 @@ try {
     check(`truck ${truck + 1} breaks apart and is repaired`, r.hood === 1 && r.shell === r.total && r.resting && r.after === 0 && r.junk === 0);
   }
 
+  // The engine: chops at idle, works in bursts while cruising, uses exactly two gears and never shifts in the air.
+  const engine = await page.evaluate(() => {
+    fresh(0, -4, 28, Math.PI / 2, 0, 0);
+    let bursts = 0, off = 0, last = 0, airShift = 0, gear = __g.P.gear;
+    const gears = new Set();
+    steps(60);
+    const idle = __g.P.rpm;
+    __g.keys.ArrowUp = true;
+    for (let i = 0; i < 480; i++) {
+      steps(1);
+      const { foot, air } = __g.P;
+      bursts += foot && !last;
+      off += !foot;
+      last = foot;
+      airShift += air > 0.05 && gear !== __g.P.gear;
+      gear = __g.P.gear;
+      gears.add(gear);
+    }
+    __g.keys.ArrowUp = false;
+    return { idle, bursts, off: off / 480, gears: [...gears].join('+'), airShift };
+  });
+  check('engine idles, bursts and uses two gears', engine.idle < 0.1 && engine.bursts >= 5 && engine.off > 0.12 && engine.off < 0.6 && engine.gears === '1+2' && !engine.airShift, JSON.stringify(engine));
+
   // Two minutes of random driving never breaks the simulation or leaves the arena.
   const bad = await page.evaluate(() => {
     fresh(0, -55, 0, Math.PI / 2);
