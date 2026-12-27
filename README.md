@@ -2,7 +2,15 @@
 
 A kids' monster truck arena game for phones. Drive ten original monster trucks around a dirt stadium, hit jumps, crush cars and get the crowd going wild. Shows last two minutes, or until the truck tips over and stays down. Hard hits knock off hoods, fenders and ornaments, and a bad enough crash takes the whole shell.
 
-## Play it
+## Get the app
+
+On an Android phone or tablet, download `StadiumStompers.apk` from the [latest release](https://github.com/ryaan-anthony/stadium-stompers/releases/latest) and open it. It works offline, has no ads and asks for no permissions.
+
+Every push builds the app and plays it on a virtual phone and tablet: open the run under **Actions > Android** and download **StadiumStompers-apk**. Pushing a tag such as `v1.1`, or creating a release with a new tag on GitHub, does the same and then attaches the app to that release. To build it locally, run `./gradlew assembleRelease` in `android/`.
+
+`android/app/sideload.keystore` only signs builds for installing on your own devices, and its password is public. A Google Play release needs a separate private key that is never committed.
+
+## Play it in a browser
 
 ```sh
 npm start
@@ -51,6 +59,9 @@ Hit a ramp crooked or land sideways and the truck can end up on two wheels. Gas 
 - `game/img`: truck pictures for the start screen; `npm run pictures` redraws them after a truck changes
 - `game/js/game.js`: arena, trucks, physics, scoring and camera
 - `game/vendor`, `game/fonts`: three.js 0.159 (MIT) and the fonts (OFL)
+- `android`: a small full-screen app around `game`
+- `tools/smoke.sh`, `tools/check_shots.py`: the virtual-device play test
+- `tools/icon.mjs`: draws the app icon from the fire truck
 - `tools/single-file.mjs`: packs the game into one HTML file for sharing
 - `tests/playtest.mjs`: plays the game in a headless browser
 
@@ -61,7 +72,3 @@ npm install
 npx playwright install chromium
 npm test
 ```
-
-## Status
-
-Playable prototype. It has not been tested on a real phone yet, and there is no Android or iPhone app in this repo yet.

@@ -1,0 +1,66 @@
+name: Android
+on:
+  push: { branches: ['**'], tags: ['v*'] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Build
+        working-directory: android
+        env: { BUILD_NUMBER: "${{ github.run_number }}" }
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon lintRelease assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk StadiumStompers.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: StadiumStompers-apk, path: android/StadiumStompers.apk }
+  play:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: phone, profile: pixel_6 }
+          - { name: tablet, profile: pixel_tablet }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: StadiumStompers-apk }
+      - run: pip install pillow
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Play on a virtual device
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: ./tools/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.name }}-screenshots", path: shots }
+  # runs only for a version tag, such as v1.0, and only after both play tests pass
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: play
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: StadiumStompers-apk }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          # a release made on the GitHub site already exists here and only needs the app; a pushed tag needs both
+          gh release upload "$GITHUB_REF_NAME" StadiumStompers.apk --clobber --repo "$GITHUB_REPOSITORY" ||
+          gh release create "$GITHUB_REF_NAME" StadiumStompers.apk --repo "$GITHUB_REPOSITORY" --title "Stadium Stompers $GITHUB_REF_NAME" --notes "Download StadiumStompers.apk on an Android phone or tablet (Android 8 or newer) and open it to install. Works offline, has no ads and asks for no permissions."
