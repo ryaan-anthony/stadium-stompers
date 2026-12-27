@@ -1,6 +1,6 @@
 # Stadium Stompers
 
-A kids' monster truck arena game for phones. Drive five original monster trucks around a dirt stadium, hit jumps, crush cars and get the crowd going wild. Shows last two minutes.
+A kids' monster truck arena game for phones. Drive five original monster trucks around a dirt stadium, hit jumps, crush cars and get the crowd going wild. Shows last two minutes, or until the truck tips over and stays down. Hard hits knock off hoods, fenders and ornaments, and a bad enough crash takes the whole shell.
 
 ## Play it
 

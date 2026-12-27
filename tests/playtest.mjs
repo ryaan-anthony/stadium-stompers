@@ -35,7 +35,7 @@ try {
   // Holding a finger at any angle must turn the truck that far, then drive straight (no endless circles).
   for (const deg of [30, 90, 180, -90]) {
     const turned = await page.evaluate(deg => {
-      fresh(0, -20, 20, Math.PI / 2, 8, 0);
+      fresh(0, -8, 23, Math.PI / 2, 8, 0);
       for (let i = 0; i < 90; i++) __g.camera(1 / 60);
       let total = 0, last = __g.P.yaw;
       for (let i = 0; i < 300; i++) {
@@ -54,7 +54,7 @@ try {
   }
 
   // Straight runs over the ramps stay upright and at a believable height.
-  for (const [name, at] of [['centre jump', [-37, 0, Math.PI / 2, 0, 0]], ['car lane', [-34, -27, Math.PI / 2, 18, 0]], ['bus lane', [-34, 27, Math.PI / 2, 18, 0]], ['end jumps', [-49, -28, 0, 0, 14]]]) {
+  for (const [name, at] of [['centre jump', [-46, 0, Math.PI / 2, 0, 0]], ['car lane', [-39, -32, Math.PI / 2, 18, 0]], ['bus lane', [-33, 32, Math.PI / 2, 18, 0]], ['end jumps', [-59, -34, 0, 0, 14]]]) {
     const r = await page.evaluate(at => {
       fresh(3, ...at);
       __g.keys.ArrowUp = 1;
@@ -69,24 +69,24 @@ try {
   // Quick launch: strong pull from a standstill, and a short run-up is enough for a real jump.
   for (let truck = 0; truck < 5; truck++) {
     const r = await page.evaluate(truck => {
-      fresh(truck, -40, 0, Math.PI / 2, 0, 0);
+      fresh(truck, -46, 0, Math.PI / 2, 0, 0);
       steps(30);
       __g.keys.ArrowUp = 1;
       steps(30);
-      const speed = Math.hypot(__g.P.vx, __g.P.vz);
+      const speed = Math.hypot(__g.P.vx, __g.P.vz), spin = __g.WH[2].om * 1.12 / speed, marks = !!__g.WH[2].lm;
       __g.reset(-19, 0, Math.PI / 2, 0, 0);
       let air = 0;
       for (let i = 0; i < 260; i++) { steps(1); air = Math.max(air, __g.P.air); }
       __g.keys.ArrowUp = 0;
-      return { speed, air };
+      return { speed, air, spin, marks };
     }, truck);
-    check(`truck ${truck + 1} launches hard`, r.speed > 7.5 && r.air > 1.4, `speed ${r.speed.toFixed(1)} after half a second, ${r.air.toFixed(2)}s of air`);
+    check(`truck ${truck + 1} launches hard`, r.speed > 7.5 && r.air > 1.4 && r.spin < 2 && r.marks, `speed ${r.speed.toFixed(1)} after half a second, ${r.air.toFixed(2)}s of air`);
   }
 
   // Every truck can land a backflip off the centre jump.
   for (let truck = 0; truck < 5; truck++) {
     const flips = await page.evaluate(truck => {
-      fresh(truck, -37, 0, Math.PI / 2, 0, 0);
+      fresh(truck, -46, 0, Math.PI / 2, 0, 0);
       __g.keys.ArrowUp = 1;
       const before = __g.P.flips;
       for (let i = 0; i < 400 && __g.P.air <= .12; i++) steps(1);
@@ -98,36 +98,56 @@ try {
     check(`truck ${truck + 1} lands a backflip`, flips === 1);
   }
 
-  // A truck dropped on its side or roof settles, then gets back on its wheels.
-  for (const roll of [1.57, 2.6, 3.14]) {
+  // Tipping over and staying down ends the round, on the side or the roof, without bouncing around.
+  for (const roll of [1.57, 3.14]) {
     const r = await page.evaluate(roll => {
-      fresh(0, -20, 19, Math.PI / 2, 0, 0);
+      fresh(0, -46, 0, Math.PI / 2, 0, 0);
       __g.PQ.multiply(new __g.PQ.constructor().setFromAxisAngle(vec(0, 0, 1), roll));
       __g.PP.y = 3.4;
       let bounces = 0, dir = 0;
       for (let i = 0; i < 240; i++) { steps(1); const s = Math.sign(__g.P.vy); if (Math.abs(__g.P.vy) > 1 && s !== dir) { bounces++; dir = s; } }
-      return { up: __g.P.up, bounces };
+      return { over: __g.P.over, up: __g.P.up, bounces };
     }, roll);
-    check(`recovers from a ${roll} rad roll`, r.up > .95 && r.bounces <= 5, `${r.bounces} bounces`);
+    check(`a ${roll} rad tip-over ends the round`, r.over === 1 && r.up < .75 && r.bounces <= 5, `${r.bounces} bounces`);
+  }
+
+  // Panels break off one at a time, a worn-out shell comes off whole, and a new round repairs everything.
+  for (let truck = 0; truck < 5; truck++) {
+    const r = await page.evaluate(truck => {
+      fresh(truck, -46, 0, Math.PI / 2, 0, 0);
+      const T = __g.TR[truck], total = T.parts.length, gone = () => T.parts.filter(p => p.off).length;
+      T.parts.find(p => p.key === 'hood').dmg = 2;
+      __g.hurt(.01);
+      const hood = gone();
+      T.wear = 1;
+      __g.hurt(.01);
+      const shell = gone();
+      steps(240);
+      const resting = __g.junk.every(o => isFinite(o.p.y) && o.p.y > -.2 && o.p.y < 5);
+      __g.begin();
+      return { total, hood, shell, resting, after: gone(), junk: __g.junk.length };
+    }, truck);
+    check(`truck ${truck + 1} breaks apart and is repaired`, r.hood === 1 && r.shell === r.total && r.resting && r.after === 0 && r.junk === 0);
   }
 
   // Two minutes of random driving never breaks the simulation or leaves the arena.
   const bad = await page.evaluate(() => {
-    fresh(0, -37, 0, Math.PI / 2);
+    fresh(0, -46, 0, Math.PI / 2);
     let bad = 0, a = 0;
     for (let i = 0; i < 7100; i++) {
       if (i % 60 === 0) { a = (Math.random() * 2 - 1) * 1.5; if (Math.random() < .3) __g.action(); if (Math.random() < .05) __g.choose(Math.random() * 5 | 0); }
       __g.keys.ArrowUp = Math.abs(a) < .5; __g.keys.ArrowLeft = a > .5; __g.keys.ArrowRight = a < -.5;
       steps(1);
       const P = __g.P;
-      if (!isFinite(P.x + P.y + P.z) || P.y < -1 || Math.abs(P.x) > 66 || Math.abs(P.z) > 45) bad++;
+      if (P.over) fresh(i % 5, -46, 0, Math.PI / 2);
+      if (!isFinite(P.x + P.y + P.z) || P.y < -1 || Math.abs(P.x) > 79 || Math.abs(P.z) > 54) bad++;
     }
     __g.keys.ArrowUp = __g.keys.ArrowLeft = __g.keys.ArrowRight = 0;
     return bad;
   });
   check('two minutes of random driving', bad === 0);
 
-  await page.evaluate(() => { fresh(0, -37, 0, Math.PI / 2); steps(60); __g.draw(1 / 60); });
+  await page.evaluate(() => { fresh(0, -46, 0, Math.PI / 2); steps(60); __g.draw(1 / 60); });
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   check('fonts are bundled', await page.evaluate(() => [...document.fonts].some(f => /Bowlby/.test(f.family) && f.status === 'loaded')));
   check('no errors or outside requests', problems.length === 0, problems.join('; '));

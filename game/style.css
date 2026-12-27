@@ -37,8 +37,9 @@ h1{margin:0;font-size:clamp(38px,11vmin,92px);color:var(--sun);text-shadow:0 3px
 #name{font-size:26px;text-shadow:0 3px 0 #150f30;margin-bottom:12px}
 @media(orientation:portrait){#start{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}}
 #end{background:#150f3099;justify-content:center;gap:18px}
-#final{font-size:clamp(54px,17vmin,120px);text-shadow:0 6px 0 #150f30}
+#final{font-size:clamp(46px,14vmin,110px);text-shadow:0 6px 0 #150f30}
 #cups svg{width:clamp(56px,14vmin,92px);margin:0 6px}
+#why{font-size:clamp(30px,9vmin,60px);color:var(--sun);text-shadow:0 4px 0 #150f30}
 #best{font-size:20px}
 #load{position:fixed;inset:0;display:grid;place-content:center;background:var(--night);z-index:5;font-size:28px;text-align:center}
 @media(prefers-reduced-motion:reduce){.pop{animation-duration:1.15s;animation-name:fade}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
