@@ -218,6 +218,57 @@ try {
     check(`a ${roll} rad tip-over ends the round`, r.over === 1 && r.up < .75 && r.bounces <= 5, `${r.bounces} bounces`);
   }
 
+  // Clean driving never tips: every truck, straight down every lane. Trouble has to come from a crooked ramp or landing.
+  const clean = await page.evaluate(() => {
+    let tips = 0;
+    for (let truck = 0; truck < __g.TR.length; truck++) for (const at of [[-60, 0, 1], [72, 24, -1], [-72, -24, 1], [-72, -47, 1], [72, 47, -1]]) {
+      fresh(truck, at[0], at[1], at[2] * Math.PI / 2, 0, 0);
+      __g.keys.ArrowUp = true;
+      let was = 0;
+      for (let i = 0; i < 420; i++) { steps(1); if (__g.P.tip && !was) tips++; was = __g.P.tip; }
+      __g.keys.ArrowUp = false;
+    }
+    return tips;
+  });
+  check('clean runs never tip over', clean === 0, `${clean} tips in ${trucks * 5} runs`);
+
+  // A bad tip rolls the truck and ends the round unless the driver steers into the lean, which saves it and scores.
+  const tip = await page.evaluate(() => {
+    const run = (truck, side, keys) => {
+      fresh(truck, -60, 12, Math.PI / 2, 14, 0);
+      __g.keys.ArrowUp = true;
+      steps(20);
+      __g.tipUp(side, 1);
+      const before = __g.s.score;
+      let lean = 0;
+      for (let i = 0; i < 300 && !__g.P.over; i++) { for (const k of ['ArrowUp', 'ArrowLeft', 'ArrowRight']) __g.keys[k] = i > 22 && __g.P.tip ? keys.includes(k) : !!keys.length && k === 'ArrowUp'; lean = Math.max(lean, __g.P.lean); steps(1); }
+      for (const k of ['ArrowUp', 'ArrowLeft', 'ArrowRight']) __g.keys[k] = false;
+      return { over: !!__g.P.over, points: __g.s.score - before, lean };
+    };
+    let saved = 0, rolled = 0, points = 1e9, n = 0;
+    for (let truck = 0; truck < __g.TR.length; truck++) for (const side of [1, -1]) {
+      n++;
+      const good = run(truck, side, ['ArrowUp', side > 0 ? 'ArrowLeft' : 'ArrowRight']);
+      saved += !good.over && good.lean > .6;
+      points = Math.min(points, good.points);
+      rolled += run(truck, side, []).over;
+    }
+    return { n, saved, rolled, points };
+  });
+  check('steering into a tip saves it, doing nothing rolls it', tip.saved === tip.n && tip.rolled === tip.n && tip.points > 0, JSON.stringify(tip));
+
+  // Fireworks climb, burst and burn out without piling up.
+  const show = await page.evaluate(() => {
+    fresh(0, -55, 0, Math.PI / 2, 0, 0);
+    __g.fx.pyro = 0; // no leftovers from the last round's finale
+    __g.shells.length = 0;
+    for (let k = 0; k < 5; k++) __g.launch(20, 18, k * 4 - 8, k);
+    const up = __g.shells.length;
+    steps(120);
+    return { up, left: __g.shells.length };
+  });
+  check('fireworks launch and burst', show.up === 5 && show.left === 0, JSON.stringify(show));
+
   // Panels break off one at a time, a worn-out shell comes off whole, and a new round repairs everything.
   for (let truck = 0; truck < trucks; truck++) {
     const r = await page.evaluate(truck => {

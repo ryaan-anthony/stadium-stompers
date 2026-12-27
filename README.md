@@ -39,6 +39,10 @@ Five straight lanes run the length of the floor. Vehicles only sit between ramps
 - **Crush line:** low ramps that roll straight onto eight cars
 - **Bus jump:** two tall ramps over a pickup, a van, a bus, a camper and a sedan
 
+## Rollovers and saves
+
+Hit a ramp crooked or land sideways and the truck can end up on two wheels. Gas alone catches a mild tip. For a bad one, steer toward the side that's falling: that arrow on the pad lights up. A save scores big; going over ends the round. Straight, clean runs never tip.
+
 ## What's where
 
 - `game/index.html`, `game/style.css`: the page, score display and menus
