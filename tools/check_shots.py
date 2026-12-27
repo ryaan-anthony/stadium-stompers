@@ -19,12 +19,15 @@ def button(i):  # the start button is the biggest solid patch of its red-orange
 mode = sys.argv[1] if len(sys.argv) > 1 else "all"
 if mode == "ready":
     i = shot(sys.argv[2]); dirt, colours = stats(i); b = button(i); print(f"dirt {dirt:.0%}, {colours} colours, button {b}"); sys.exit(not (colours > 40 and b))
+if mode == "gone":
+    b = button(shot(sys.argv[2])); print("start button", b or "gone"); sys.exit(bool(b))
 if mode == "button":
     print(*button(shot(sys.argv[2]))); sys.exit()
 bad = []
 for n in ("1-menu", "2-round", "3-driving", "4-resumed"):
     i = shot(n); dirt, colours = stats(i); print(f"{n}: {i.size[0]}x{i.size[1]} dirt {dirt:.0%}, {colours} colours")
     if colours < 40 or dirt < .1: bad.append(n + " looks wrong")
+    if n != "1-menu" and button(i): bad.append(n + " still shows the menu")
 def diff(a, b): return sum(ImageStat.Stat(ImageChops.difference(shot(a), shot(b))).mean) / 3
 for a, b, least, why in (("1-menu", "2-round", 5, "the start button did nothing"), ("2-round", "3-driving", 4, "holding the pad did not drive the truck")):
     d = diff(a, b); print(f"{a} to {b}: {d:.1f}")

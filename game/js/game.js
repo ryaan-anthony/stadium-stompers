@@ -660,7 +660,9 @@ function draw(dt){if(lifted!==(mode!='start'&&drive=='thumb'&&innerWidth>innerHe
 let lifted=null;function lift(){const w=innerWidth,h=innerHeight,on=mode!='start'&&drive=='thumb'&&w>h,k=on?Math.round(Math.min(74,h*.17)):0;lifted=on;cam.setViewOffset(w,h,0,k,w,h)}
 function size(){const w=innerWidth,h=innerHeight;gl.setPixelRatio(dpr);gl.setSize(w,h,false);cam.aspect=w/h;cam.fov=h>w?64:55;lift();pm.uniforms.k.value=h*dpr/(2*Math.tan(cam.fov*PI/360))}
 addEventListener('resize',size);
-let last=0,acc=0,slow=0,n=0;function frame(t){requestAnimationFrame(frame);if(document.hidden||window.__hold)return;const raw=(t-last)/1000,dt=Math.min(.07,raw||.016);last=t;acc+=dt;while(acc>=1/60){step(1/60);acc-=1/60}draw(dt);
+let last=0,acc=0,slow=0,n=0,jam=0;function frame(t){requestAnimationFrame(frame);if(document.hidden||window.__hold)return;const raw=(t-last)/1000,dt=Math.min(.07,raw||.016);last=t;acc+=dt;while(acc>=1/60){step(1/60);acc-=1/60}draw(dt);
+ // a device that can barely keep up drops resolution after a handful of pictures; milder slowness is judged over 90
+ if(raw>.09&&raw<3){if(++jam>=4&&dpr>.5){dpr=Math.max(.5,dpr*.6);size();jam=0}}else jam=0;
  if(raw<.2){slow+=raw;if(++n==90){if(slow/90>.026&&dpr>.8){dpr=Math.max(.8,dpr*.8);size()}slow=n=0}}}
 document.addEventListener('visibilitychange',()=>{Snd.suspend(document.hidden);last=performance.now()});
 

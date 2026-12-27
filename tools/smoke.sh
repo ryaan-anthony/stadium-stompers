@@ -24,7 +24,9 @@ adb logcat -c; start; ready 1-menu; alive launch
 read -r W H < <(python3 -c "from PIL import Image; print(*Image.open('shots/1-menu.png').size)")
 D=$(adb shell wm density | tail -1 | grep -oE '[0-9]+' | tail -1); echo "screen $W x $H, density $D"
 read -r X Y < <(python3 tools/check_shots.py button 1-menu); echo "start button at $X,$Y"
-adb shell input tap $X $Y; sleep 20; snap 2-round; alive start
+for i in 1 2 3 4 5; do # a slow virtual device can drop a tap, so try again until the menu is gone
+  adb shell input swipe $X $Y $X $Y 150; sleep 15; snap 2-round; python3 tools/check_shots.py gone 2-round && break; [ $i = 5 ] && fail "the start button did nothing"
+done; alive start
 # hold the middle of the steering pad, which sits low in the middle of the screen
 PY=$((H - 114 * D / 160)); [ $W -gt $H ] && PY=$((H - 80 * D / 160))
 adb shell input swipe $((W/2)) $PY $((W/2)) $PY 25000 & sleep 20; snap 3-driving; wait; alive driving

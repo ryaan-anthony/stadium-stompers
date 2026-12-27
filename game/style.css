@@ -44,9 +44,9 @@ h1{margin:0;font-size:clamp(36px,min(12vmin,6.2vw),92px);color:var(--sun);text-s
 .go:active{transform:translateY(4px);box-shadow:0 2px 0 #150f30}
 #name{font-size:26px;text-shadow:0 3px 0 #150f30;margin-bottom:12px}
 #start,#end{padding-bottom:calc(clamp(46px,14vmin,64px) + 26px + env(safe-area-inset-bottom,0px))}#start{padding-top:max(16px,env(safe-area-inset-top,0px))}
-@media(orientation:portrait){#start,#end{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}#start{padding-top:76px}h1{font-size:12vw}}
+@media(orientation:portrait){#start,#end{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}#start{padding-top:calc(64px + max(12px,env(safe-area-inset-top,0px)))}h1{font-size:12vw}}
 @media(max-height:460px){.go{min-height:54px;padding:8px 28px}#name{margin-bottom:6px}#end{gap:8px!important}#cups svg{width:48px}#final{font-size:46px}#why{font-size:32px}h1{padding-right:190px}}
-@media(orientation:landscape) and (min-height:461px){h1{margin-top:52px}}
+@media(orientation:landscape) and (min-height:461px){h1{margin-top:calc(40px + max(12px,env(safe-area-inset-top,0px)))}}
 #end{background:#150f3099;justify-content:center;gap:18px}
 #final{font-size:clamp(46px,14vmin,110px);text-shadow:0 6px 0 #150f30}
 #cups svg{width:clamp(56px,14vmin,92px);margin:0 6px}
