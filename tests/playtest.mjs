@@ -66,6 +66,23 @@ try {
     check(`${name} lands upright`, r.up > .5 && r.high < 6, `lowest tilt ${r.up.toFixed(2)}, height ${r.high.toFixed(1)}`);
   }
 
+  // Quick launch: strong pull from a standstill, and a short run-up is enough for a real jump.
+  for (let truck = 0; truck < 5; truck++) {
+    const r = await page.evaluate(truck => {
+      fresh(truck, -40, 0, Math.PI / 2, 0, 0);
+      steps(30);
+      __g.keys.ArrowUp = 1;
+      steps(30);
+      const speed = Math.hypot(__g.P.vx, __g.P.vz);
+      __g.reset(-19, 0, Math.PI / 2, 0, 0);
+      let air = 0;
+      for (let i = 0; i < 260; i++) { steps(1); air = Math.max(air, __g.P.air); }
+      __g.keys.ArrowUp = 0;
+      return { speed, air };
+    }, truck);
+    check(`truck ${truck + 1} launches hard`, r.speed > 5.5 && r.air > .9, `speed ${r.speed.toFixed(1)} after half a second, ${r.air.toFixed(2)}s of air`);
+  }
+
   // Every truck can land a backflip off the centre jump.
   for (let truck = 0; truck < 5; truck++) {
     const flips = await page.evaluate(truck => {

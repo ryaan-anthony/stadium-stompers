@@ -302,7 +302,7 @@ const G=12.8,PP=V(-34,1.74,0),PV=V(0,0,0),PW=V(0,0,0),PQ=new T.Quaternion().setF
 const IP=4.6,IY=5.3,IR=2.4,KS=7.2;
 const WH=[[1,1],[-1,1],[1,-1],[-1,-1]].map(([a,b])=>({a,b,L:1.17,vL:1.17,om:0,spin:0,on:false,N:0,slip:0,gx:0,gy:0,gz:0}));
 const HARD=[[1,2.25,-.8],[-1,2.25,-.8],[1,2.25,.4],[-1,2.25,.4],[1.2,.55,3.1],[-1.2,.55,3.1],[1.1,1.3,2.9],[-1.1,1.3,2.9],[1.2,.55,-3.2],[-1.2,.55,-3.2],[1.2,1.45,-3.2],[-1.2,1.45,-3.2]];
-const ctl={a:0,st:0,yr:0,brake:0,donut:false,wh:0,go:0};
+const ctl={dig:1,a:0,st:0,yr:0,brake:0,donut:false,wh:0,go:0};
 const force=(fx_,fy,fz,rx,ry,rz)=>{fF.x+=fx_;fF.y+=fy;fF.z+=fz;tQ.x+=ry*fz-rz*fy;tQ.y+=rz*fx_-rx*fz;tQ.z+=rx*fy-ry*fx_};
 const axes=()=>{ax.set(1,0,0).applyQuaternion(PQ);up_.set(0,1,0).applyQuaternion(PQ);fw.set(0,0,1).applyQuaternion(PQ)};
 let bodyHit=0;const SIDE=[];both(a=>both(b=>{SIDE.push([a*2.36,.0,b*LZ],[a*2.36,-1.75,b*LZ])}));
@@ -317,7 +317,7 @@ function sub(dt){axes();fF.set(0,-G,0);tQ.set(0,0,0);let on=0;
     let N=KS*c*(1+.35*c*c)-(vn<0?2.1:3.5)*vn;if(c>.95)N+=60*(c-.95)-(vn<0?5*vn:0);N=cl(N,0,28);w.N=N;force(nn.x*N,nn.y*N,nn.z*N,rx,ry,rz);
     // tyre: slip along and across the contact patch share one grip budget
     let d=dx*nn.x+dy*nn.y+dz*nn.z;dx-=nn.x*d;dy-=nn.y*d;dz-=nn.z*d;d=Math.hypot(dx,dy,dz)||1;dx/=d;dy/=d;dz/=d;const lx=nn.y*dz-nn.z*dy,ly=nn.z*dx-nn.x*dz,lz=nn.x*dy-nn.y*dx;
-    const vf=vx*dx+vy*dy+vz*dz,vl=vx*lx+vy*ly+vz*lz,sl=w.om*WR-vf,s=Math.hypot(sl,vl),mu=ctl.donut?.62:w.b<0?1.16:1.06,g=mu*N*(s/(s+.9))*(s>7?.86:1)/(s||1),Fl=sl*g,Fs=-vl*g;
+    const vf=vx*dx+vy*dy+vz*dz,vl=vx*lx+vy*ly+vz*lz,sl=w.om*WR-vf,s=Math.hypot(sl,vl),mu=ctl.donut?.62:(w.b<0?1.16:1.06)*ctl.dig,g=mu*N*(s/(s+.9))*(s>7?.86:1)/(s||1),Fl=sl*g,Fs=-vl*g;
     force(dx*Fl+lx*Fs,dy*Fl+ly*Fs,dz*Fl+lz*Fs,rx,ry+(WR*.35),rz);w.om-=Fl*WR/.17*dt;w.slip=Math.max(w.slip,cl((s-2)/9));w.gx=PP.x+rx;w.gy=PP.y+ry;w.gz=PP.z+rz;
     if(car_&&N>1.5)press(car_,cx,cz,N*dt,-vn)}}
   w.om+=ctl.a*WR/4/.17*dt*(Math.abs(w.om*WR)>P.vm*1.45&&ctl.a*w.om>0?0:1);if(!w.on&&!ctl.go)w.om*=1-.9*dt;if(ctl.brake)w.om*=1-Math.min(1,ctl.brake*dt);w.spin+=w.om*dt;
@@ -353,8 +353,10 @@ function step(dt){clock+=dt;const t=TR[cur],playing=mode=='play';P.vm=t.max;
  // turn in slowly, power out: the target speed drops with how sharp the turn is
  let vt=t.max*.92*(1-.7*cl((Math.abs(err)-.15)/1.1));if(P.boost>0){vt+=9;P.boost-=dt}
  if(go&&Math.abs(f)<1.6&&gnd)P.stuck+=dt;else P.stuck=Math.max(0,P.stuck-dt);if(P.stuck>.8&&P.rev<=0){P.rev=1.1;P.stuck=0}P.rev-=dt;const back=P.rev>0&&go;
- let a=0,br=0;if(donut){a=9.5}else if(back){a=cl((-8-f)*2.5,-9,9)}else if(go){a=cl((vt-f)*2.2,-7,(t.acc+(P.boost>0?7:0))*(f<7?1.35:1));if(ctl.wh>0)a=Math.max(a,t.acc)}else{a=cl(-f*1.1,-3.5,3.5);br=Math.abs(f)<1.5?6:.8}
- if(!gnd)a=go||P.fT>0?10:-2;ctl.a=a;ctl.brake=br;ctl.go=go||donut?1:0;ctl.donut=donut;ctl.wh=Math.max(0,ctl.wh-dt);
+ let a=0,br=0;if(donut){a=9.5}else if(back){a=cl((-8-f)*2.5,-9,9)}else if(go){a=cl((vt-f)*2.2,-7,(t.acc+(P.boost>0?7:0))*(1+1.5*(1-cl((f-5)/11))));if(ctl.wh>0)a=Math.max(a,t.acc)}else{a=cl(-f*1.1,-3.5,3.5);br=Math.abs(f)<1.5?6:.8}
+ if(!gnd)a=go||P.fT>0?10:-2;// low-end torque: paddle tyres dig in hardest from a standstill, easing off by about 60% of top speed
+ ctl.dig=go&&!donut&&!back&&Math.abs(err)<.6?1+.55*(1-cl((f-5)/11)):1;
+ ctl.a=a;ctl.brake=br;ctl.go=go||donut?1:0;ctl.donut=donut;ctl.wh=Math.max(0,ctl.wh-dt);
  const ts=donut?.5:cl(err*1.1-PW.y*.22,-.5,.5)*(back?-1:1)*(1-.45*cl((Math.abs(f)-10)/16));ctl.st+=(ts-ctl.st)*cl(dt*6);ctl.yr=donut?3.9:go?cl(err*2.1,-1.7,1.7):0;
  if(donut){const k=1-1.6*dt;PV.x*=k;PV.z*=k;P.donA+=Math.max(0,PW.y)*dt;if(P.donA>2*PI){P.donA-=2*PI;P.don++;wow(P.don>2?'Mega donut':'Donut',80+P.don*20,9)}}else{P.don=0;P.donA=0}
  const vy0=PV.y;let on=0;bodyHit=0;
