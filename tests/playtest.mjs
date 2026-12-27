@@ -116,7 +116,7 @@ try {
       __g.keys.ArrowUp = 0;
       return { up, high };
     }, at);
-    check(`${name} lands upright`, r.up > .5 && r.high < 8, `lowest tilt ${r.up.toFixed(2)}, height ${r.high.toFixed(1)}`);
+    check(`${name} lands upright`, r.up > .5 && r.high < 9.5, `lowest tilt ${r.up.toFixed(2)}, height ${r.high.toFixed(1)}`);
   }
 
   // Quick launch: strong pull from a standstill, and a short run-up is enough for a real jump.
@@ -134,6 +134,23 @@ try {
       return { speed, air, spin, marks };
     }, truck);
     check(`truck ${truck + 1} launches hard`, r.speed > 7.5 && r.air > 1.4 && r.spin < 2 && r.marks, `speed ${r.speed.toFixed(1)} after half a second, ${r.air.toFixed(2)}s of air`);
+  }
+
+  // The four staple ramps, with every truck: kickers for hang time, 8-packs for wheelies, backflip walls that throw the truck over.
+  for (let truck = 0; truck < trucks; truck++) {
+    const r = await page.evaluate(truck => {
+      const run = (at, frames) => {
+        fresh(truck, ...at);
+        __g.keys.ArrowUp = 1;
+        const before = __g.P.flips, o = { air: 0, wheelie: 0, up: 1 };
+        for (let i = 0; i < frames; i++) { steps(1); o.air = Math.max(o.air, __g.P.air); o.wheelie = Math.max(o.wheelie, __g.P.wT); if (!__g.P.fT) o.up = Math.min(o.up, __g.P.up); }
+        __g.keys.ArrowUp = 0;
+        o.flips = __g.P.flips - before;
+        return o;
+      };
+      return { kick: run([64, 13, -Math.PI / 2, -6, 0], 260), pack: run([62, -15, -Math.PI / 2, -8, 0], 220), slow: run([50, 34, 0, 0, 3], 240), fast: run([-50, -14, Math.PI, 0, -14], 240) };
+    }, truck);
+    check(`truck ${truck + 1} on the staple ramps`, r.kick.air > 1.7 && r.kick.up > .6 && r.pack.wheelie > 1.2 && r.pack.air < 1 && r.slow.flips === 1 && r.fast.flips === 1 && r.slow.up > .6 && r.fast.up > .6, `kicker ${r.kick.air.toFixed(1)}s of air, wheelie ${r.pack.wheelie.toFixed(1)}s, wall flips ${r.slow.flips + r.fast.flips}`);
   }
 
   // Every truck can land a backflip off the centre jump.
@@ -202,8 +219,8 @@ try {
 
   await page.evaluate(() => { fresh(0, -55, 0, Math.PI / 2); steps(60); __g.draw(1 / 60); });
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
-  await page.waitForFunction('Snd.loaded >= 32', null, { timeout: 60000 }).catch(() => {});
-  check('all recordings load', await page.evaluate(() => Snd.loaded) === 32);
+  await page.waitForFunction('Snd.loaded >= 38', null, { timeout: 60000 }).catch(() => {});
+  check('all recordings load', await page.evaluate(() => Snd.loaded) === 38);
   check('fonts are bundled', await page.evaluate(() => [...document.fonts].some(f => /Bowlby/.test(f.family) && f.status === 'loaded')));
   check('no errors or outside requests', problems.length === 0, problems.join('; '));
 } finally {

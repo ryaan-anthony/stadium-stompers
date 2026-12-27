@@ -30,11 +30,18 @@ There are two ways to steer. Pick one at the top right of the start screen; the 
 
 On a keyboard: arrow keys to drive, space for tricks, shift for donuts, 1 to 5 to pick a truck between rounds.
 
+## The track
+
+- **Tabletop:** the big four-way jump in the middle, plus both race lanes and the end zones
+- **Kickers:** two short, steep ramps for the most hang time
+- **8-packs:** two low ramps laced with buried tires that stand the truck up on its back wheels
+- **Backflip walls:** two steep dirt faces against shipping containers; drive straight at one and the truck flips over backward
+
 ## What's where
 
 - `game/index.html`, `game/style.css`: the page, score display and menus
 - `game/js/sound.js`: mixes the engine, crowd and effects
-- `game/sounds`: the recordings, all public domain; see `CREDITS.md` there
+- `game/sounds`: the recordings and engine; sources and licences are in `CREDITS.md` there
 - `game/img`: truck pictures for the start screen; `npm run pictures` redraws them after a truck changes
 - `game/js/game.js`: arena, trucks, physics, scoring and camera
 - `game/vendor`, `game/fonts`: three.js 0.159 (MIT) and the fonts (OFL)
