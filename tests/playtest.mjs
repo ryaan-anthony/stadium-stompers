@@ -7,7 +7,7 @@ const server = await serve();
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
 const problems = [];
@@ -32,11 +32,13 @@ try {
     window.fresh = (truck, ...at) => { __g.begin(); __g.swap(truck); __g.reset(...at); };
   });
 
-  // Holding a finger still must turn the truck that far and then drive straight (no endless circles),
+  const trucks = await page.evaluate(() => __g.TR.length);
+  await page.evaluate(() => __g.setDrive('point'));
+  // Point steering: holding a finger still must turn the truck that far and then drive straight (no endless circles),
   // while the camera swings in behind it without waiting for the finger to lift.
   for (const deg of [30, 90, 180, -90]) {
     const r = await page.evaluate(deg => {
-      fresh(0, -8, 23, Math.PI / 2, 8, 0);
+      fresh(0, -4, 28, Math.PI / 2, 8, 0);
       for (let i = 0; i < 90; i++) __g.camera(1 / 60);
       __g.cam.updateMatrixWorld();
       const p = vec(__g.P.x, __g.P.y + 1.6, __g.P.z).project(__g.cam), a = deg * Math.PI / 180;
@@ -56,9 +58,41 @@ try {
     check(`holding ${deg} degrees turns once, camera follows`, Math.abs(r.turned - Math.abs(deg)) < 25 && r.behind < 20, `turned ${r.turned}, camera off by ${r.behind}`);
   }
 
+  // Slide steering: the thumb can rest anywhere, sliding sideways turns, letting it drift back goes straight.
+  await page.evaluate(() => __g.setDrive('thumb'));
+  const slide = await page.evaluate(() => {
+    const finger = (type, x, y, id = 1) => (type === 'down' ? document.getElementById('c') : window).dispatchEvent(new PointerEvent('pointer' + type, { clientX: x, clientY: y, pointerId: id, bubbles: true }));
+    const wrap = v => Math.atan2(Math.sin(v), Math.cos(v)), degrees = v => Math.round(v * 180 / Math.PI);
+    fresh(0, -4, 28, Math.PI / 2, 8, 0);
+    finger('down', 700, 300);
+    steps(40);
+    let y = __g.P.yaw;
+    const straight = Math.abs(degrees(wrap(y - Math.PI / 2)));
+    finger('move', 770, 300);
+    let time = 0, total = 0;
+    while (total < Math.PI && time < 8) { steps(1); time += 1 / 60; total += Math.abs(wrap(__g.P.yaw - y)); y = __g.P.yaw; }
+    finger('move', 708, 300);
+    steps(30);
+    y = __g.P.yaw;
+    steps(60);
+    const after = Math.abs(degrees(wrap(__g.P.yaw - y)));
+    finger('move', 708, 370);
+    let slowest = 9;
+    for (let i = 0; i < 300; i++) { steps(1); slowest = Math.min(slowest, __g.PV.dot(vec(0, 0, 1).applyQuaternion(__g.PQ))); }
+    const back = slowest < -4;
+    finger('up', 708, 370);
+    steps(120);
+    __g.P.cd = 0;
+    finger('down', 300, 200);
+    steps(4);
+    finger('up', 300, 200);
+    return { straight, time, after, back, slowest, trick: __g.P.act > 1 };
+  });
+  check('slide steering', slide.straight < 4 && slide.time < 3.6 && slide.after < 10 && slide.back && slide.trick, `half turn in ${slide.time.toFixed(1)}s, ${JSON.stringify(slide)}`);
+
   // Trucks are locked in during a round and can be picked again afterwards.
   const picker = await page.evaluate(() => {
-    fresh(0, -46, 0, Math.PI / 2);
+    fresh(0, -55, 0, Math.PI / 2);
     const name = () => document.querySelector('#pick [aria-pressed=true]').ariaLabel, first = name();
     const button = document.querySelectorAll('#pick button')[3], shown = () => getComputedStyle(document.getElementById('pick')).display !== 'none';
     const during = shown();
@@ -73,7 +107,7 @@ try {
   check('trucks only switch between rounds', !picker.during && picker.locked && picker.after && picker.picked === 'Moonshot');
 
   // Straight runs over the ramps stay upright and at a believable height.
-  for (const [name, at] of [['centre jump', [-46, 0, Math.PI / 2, 0, 0]], ['car lane', [-39, -32, Math.PI / 2, 18, 0]], ['bus lane', [-33, 32, Math.PI / 2, 18, 0]], ['end jumps', [-59, -34, 0, 0, 14]]]) {
+  for (const [name, at] of [['centre jump', [-55, 0, Math.PI / 2, 0, 0]], ['car lane', [-46, -39, Math.PI / 2, 18, 0]], ['bus lane', [-46, 39, Math.PI / 2, 18, 0]], ['end jumps', [-71, -41, 0, 0, 14]]]) {
     const r = await page.evaluate(at => {
       fresh(3, ...at);
       __g.keys.ArrowUp = 1;
@@ -86,9 +120,9 @@ try {
   }
 
   // Quick launch: strong pull from a standstill, and a short run-up is enough for a real jump.
-  for (let truck = 0; truck < 5; truck++) {
+  for (let truck = 0; truck < trucks; truck++) {
     const r = await page.evaluate(truck => {
-      fresh(truck, -46, 0, Math.PI / 2, 0, 0);
+      fresh(truck, -55, 0, Math.PI / 2, 0, 0);
       steps(30);
       __g.keys.ArrowUp = 1;
       steps(30);
@@ -103,9 +137,9 @@ try {
   }
 
   // Every truck can land a backflip off the centre jump.
-  for (let truck = 0; truck < 5; truck++) {
+  for (let truck = 0; truck < trucks; truck++) {
     const flips = await page.evaluate(truck => {
-      fresh(truck, -46, 0, Math.PI / 2, 0, 0);
+      fresh(truck, -55, 0, Math.PI / 2, 0, 0);
       __g.keys.ArrowUp = 1;
       const before = __g.P.flips;
       for (let i = 0; i < 400 && __g.P.air <= .12; i++) steps(1);
@@ -120,7 +154,7 @@ try {
   // Tipping over and staying down ends the round, on the side or the roof, without bouncing around.
   for (const roll of [1.57, 3.14]) {
     const r = await page.evaluate(roll => {
-      fresh(0, -46, 0, Math.PI / 2, 0, 0);
+      fresh(0, -55, 0, Math.PI / 2, 0, 0);
       __g.PQ.multiply(new __g.PQ.constructor().setFromAxisAngle(vec(0, 0, 1), roll));
       __g.PP.y = 3.4;
       let bounces = 0, dir = 0;
@@ -131,9 +165,9 @@ try {
   }
 
   // Panels break off one at a time, a worn-out shell comes off whole, and a new round repairs everything.
-  for (let truck = 0; truck < 5; truck++) {
+  for (let truck = 0; truck < trucks; truck++) {
     const r = await page.evaluate(truck => {
-      fresh(truck, -46, 0, Math.PI / 2, 0, 0);
+      fresh(truck, -55, 0, Math.PI / 2, 0, 0);
       const T = __g.TR[truck], total = T.parts.length, gone = () => T.parts.filter(p => p.off).length;
       T.parts.find(p => p.key === 'hood').dmg = 2;
       __g.hurt(.01);
@@ -151,23 +185,25 @@ try {
 
   // Two minutes of random driving never breaks the simulation or leaves the arena.
   const bad = await page.evaluate(() => {
-    fresh(0, -46, 0, Math.PI / 2);
+    fresh(0, -55, 0, Math.PI / 2);
     let bad = 0, a = 0;
     for (let i = 0; i < 7100; i++) {
       if (i % 60 === 0) { a = (Math.random() * 2 - 1) * 1.5; if (Math.random() < .3) __g.action(); }
       __g.keys.ArrowUp = Math.abs(a) < .5; __g.keys.ArrowLeft = a > .5; __g.keys.ArrowRight = a < -.5;
       steps(1);
       const P = __g.P;
-      if (P.over) fresh(i % 5, -46, 0, Math.PI / 2);
-      if (!isFinite(P.x + P.y + P.z) || P.y < -1 || Math.abs(P.x) > 79 || Math.abs(P.z) > 54) bad++;
+      if (P.over) fresh(i % 10, -55, 0, Math.PI / 2);
+      if (!isFinite(P.x + P.y + P.z) || P.y < -1 || Math.abs(P.x) > 94 || Math.abs(P.z) > 64) bad++;
     }
     __g.keys.ArrowUp = __g.keys.ArrowLeft = __g.keys.ArrowRight = 0;
     return bad;
   });
   check('two minutes of random driving', bad === 0);
 
-  await page.evaluate(() => { fresh(0, -46, 0, Math.PI / 2); steps(60); __g.draw(1 / 60); });
+  await page.evaluate(() => { fresh(0, -55, 0, Math.PI / 2); steps(60); __g.draw(1 / 60); });
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await page.waitForFunction('Snd.loaded >= 32', null, { timeout: 60000 }).catch(() => {});
+  check('all recordings load', await page.evaluate(() => Snd.loaded) === 32);
   check('fonts are bundled', await page.evaluate(() => [...document.fonts].some(f => /Bowlby/.test(f.family) && f.status === 'loaded')));
   check('no errors or outside requests', problems.length === 0, problems.join('; '));
 } finally {

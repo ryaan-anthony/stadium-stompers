@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Stadium Stompers</title>
-<meta name="claude:search" content="A playable 3D monster truck arena game for kids. Drive five original monster trucks with realistic suspension physics around a dirt stadium, crush cars, jump ramps, do flips and donuts, and earn points by getting the crowd excited. Truck body panels break off in crashes, and tipping over ends the round. Touch controls for phones, with engine and crowd sound. Arcade stunt driving game.">
+<meta name="claude:search" content="A playable 3D monster truck arena game for kids. Pick from ten original monster trucks and drive with realistic suspension physics around a dirt stadium, crush cars, jump ramps, do flips and donuts, and earn points by getting the crowd excited. Truck body panels break off in crashes, and tipping over ends the round. Touch controls for phones, with engine and crowd sound. Arcade stunt driving game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="style.css"></head><body>
 <canvas id="c" aria-label="Monster truck arena"></canvas>
@@ -13,7 +13,8 @@
  </div>
  <div id="pops" class="big" aria-live="polite"></div>
 </div>
-<div id="start" class="card"><h1 class="big">Stadium<br>Stompers</h1><div><div id="name" class="big"></div><button id="go" class="go big">Start the show</button></div></div>
+<div id="ring" hidden><div id="knob"></div></div>
+<div id="start" class="card"><div id="drive" role="group" aria-label="How to drive"><button value="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>Slide</button><button value="point"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Point</button></div><h1 class="big">Stadium Stompers</h1><div><div id="name" class="big"></div><button id="go" class="go big">Start the show</button></div></div>
 <div id="end" class="card"><div id="why" class="big"></div><div id="cups"></div><div id="final" class="big">0</div><div id="best"></div><button id="again" class="go big">Go again</button></div>
 <div id="pick" role="group" aria-label="Trucks"></div>
 <div id="load" class="big">Warming up the engines</div>
