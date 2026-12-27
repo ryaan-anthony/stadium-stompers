@@ -404,7 +404,8 @@ function firework(){const w=Math.min(.62,Math.atan(Math.tan(cam.fov*PI/360)*cam.
 function sparkle(dt){shU.t.value+=dt;flash.intensity*=Math.exp(-dt*7);for(let i=shells.length;i--;){const q=shells[i];if(shU.t.value<q.t)continue;shells.splice(i,1);flash.color.copy(q.c).lerp(cT.set('#fff'),.45);flash.groundColor.copy(flash.color);flash.intensity=calm?.15:.85;for(let k=0;k<5;k++)dusty(q.x+R(-3,3),q.y+R(-3,3),q.z+R(-3,3),R(-.6,.6),R(-.2,.4),R(-.6,.6),R(4,7),R(2.2,3.4),'#8f86a8',.13)}}
 
 /* --- game state --- */
-const P={tip:0,tipT:0,tipMax:0,tipS:0,tipCd:0,lean:0,gone:0,gasp:0,crook:0,edgeT:0,gas:false,blip:0,foot:0,load:0,gear:1,bt:0,bon:true,seq:0,cut:0,cap:9,capT:0,pk:0,wallF:0,x:-34,y:1.74,z:0,vx:0,vy:0,vz:0,yaw:PI/2,up:1,air:0,thr:0,rpm:0,act:0,cd:0,don:0,donA:0,slip:0,fT:0,rot:0,flips:0,inv:0,sav:0,stuck:0,rev:0,wT:0,wD:0,boost:0,tum:0,head:0,scr:-9,wallT:-9,hurtT:-9,wallH:-9,over:0,told:0,vm:24};
+for(const t of TR){t.max*=1.05;t.acc*=1.05} // a touch quicker across the board
+const P={tip:0,tipT:0,tipMax:0,tipS:0,tipCd:0,lean:0,gone:0,gasp:0,crook:0,edgeT:0,gas:false,blip:0,foot:0,load:0,gear:1,bt:0,bon:true,seq:0,cut:0,cap:9.6,capT:0,pk:0,wallF:0,x:-34,y:1.74,z:0,vx:0,vy:0,vz:0,yaw:PI/2,up:1,air:0,thr:0,rpm:0,act:0,cd:0,don:0,donA:0,slip:0,fT:0,rot:0,flips:0,inv:0,sav:0,stuck:0,rev:0,wT:0,wD:0,boost:0,tum:0,head:0,scr:-9,wallT:-9,hurtT:-9,wallH:-9,over:0,told:0,vm:24};
 const fx={jet:0,scoops:0,glide:0,shake:0,pyro:0};
 let cur=0,mode='start',score=0,shown=0,hype=0,quiet=0,time=120,best=0,camYaw=PI/2,seen={},wild=false,combo=0,comboT=0,clock=0;
 try{best=+localStorage.getItem('stompers-best')||0}catch{}
@@ -435,7 +436,7 @@ const thumb={down(e){padAt();const on=leadF==null&&onPad(e.clientX,e.clientY);fi
  up(e){const f=fingers.get(e.pointerId);if(!f)return;fingers.delete(e.pointerId);if(leadF===e.pointerId)leadF=null;if(e.type=='pointerup'&&!f.moved&&clock-f.t<.24)action()},
  clear(){fingers.clear();leadF=null},
  // left/right of the pad's centre is how hard to steer; low on the pad brakes then backs up, low and to a side spins donuts
- read(){const f=fingers.get(leadF);if(!f)return null;const dx=f.x-pad.x,dy=f.y-pad.y,q=cl((Math.abs(dx)-11)/(RING-11));return{f,s:Math.sign(dx)*q**1.5,pull:dy>RING*.6,side:dx,dy}}};
+ read(){const f=fingers.get(leadF);if(!f)return null;const dx=f.x-pad.x,dy=f.y-pad.y,q=cl((Math.abs(dx)-11)/(RING-11));return{f,s:Math.sign(dx)*q**1.55,pull:dy>RING*.6,side:dx,dy}}};
 const ptr={id:null,x:0,y:0,on:false,truck:false,t:0,held:false};const old=new Map(),keys={};
 const scr=()=>{const v=V(P.x,P.y+1.6,P.z).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]};
 const truckPx=()=>{const d=cam.position.distanceTo(V(P.x,P.y,P.z));return Math.max(52,3.1*innerHeight/(2*Math.tan(cam.fov*PI/360)*d))};
@@ -477,7 +478,7 @@ const LATH=.87,LOOSE=.03,RIGHT=12; // side grip acts near the roll centre, so a 
 const ctl={dig:1,a:0,st:0,yr:0,brake:0,donut:false,wh:0,go:0};
 /* --- tipping: a crooked landing or a clipped ramp throws the truck up on two wheels. Past the balance point it goes over; gas pulls it back a
    little, steering into the lean pulls it back a lot, and steering the wrong way finishes it off --- */
-const TIP={edge:1.12,balance:.82,fall:6.2,gas:1.3,steer:4.2,wrong:.3};
+const TIP={edge:1.15,balance:.82,fall:6.2,gas:1.3,steer:4.2,wrong:.3};
 function tipUp(side,sev,own){if(P.tip||P.gone||P.over||mode!='play'||P.fT>0||clock<P.tipCd)return;P.tip=side;P.tipT=0;P.tipMax=0;ctl.wh=0;
  const w=-PW.dot(fw)*side,lean=Math.atan2(-side*ax.y,up_.y),need=Math.sqrt(2*TIP.fall*(1-Math.cos(Math.max(0,TIP.balance-lean)))); // the push that just reaches the balance point
  PW.addScaledVector(fw,-side*((own?Math.min(w,need*1.25+.25):need*(.86+.42*Math.min(1.2,Math.max(0,sev))))-w))}
@@ -514,19 +515,19 @@ function sub(dt){axes();fF.set(0,-G,0);tQ.set(0,0,0);let on=0;
  if(ctl.wh>0&&on){const p=Math.asin(cl(fw.y,-1,1));ta-=cl(((ctl.wa?.98:.72)-p)*15+wx*4.5,-3,ctl.wa?(ctl.wh>2.1?30:15):11)}
  else if(!on&&!bh&&P.air>.05){const fl=P.fT>0;let k=7,d=4; // light driver correction in the air
   if(fl){const left=P.fT;if(P.rot<5.1){const need=-(2*PI-P.rot)/Math.max(.2,left-.52);ta+=cl((cl(need,-7.5,7.5)-wx)*12,-40,40);k=0;d=0}else{k=16;d=5.5}}
-  if(k){tA.set(-PV.x*.012,1,-PV.z*.012);const vh=Math.hypot(PV.x,PV.z)||1;tA.x-=PV.x/vh*cl(PV.y/14,-.4,.35);tA.z-=PV.z/vh*cl(PV.y/14,-.4,.35);tA.normalize();tB.crossVectors(up_,tA);ta+=tB.dot(ax)*k-wx*d;{const q=fl||Math.abs(ax.y)>.8?0:P.crook;tf+=tB.dot(fw)*k*(1-.8*q)-wz*d*(1-.75*q)}tu-=wy*1.2;if(vh>5)tu+=cl((fw.z*PV.x-fw.x*PV.z)/vh,-.7,.7)*3}}
+  if(k){tA.set(-PV.x*.012,1,-PV.z*.012);const vh=Math.hypot(PV.x,PV.z)||1;tA.x-=PV.x/vh*cl(PV.y/14,-.4,.35);tA.z-=PV.z/vh*cl(PV.y/14,-.4,.35);tA.normalize();tB.crossVectors(up_,tA);ta+=tB.dot(ax)*k-wx*d;{const q=fl||Math.abs(ax.y)>.58?0:P.crook;tf+=tB.dot(fw)*k*(1-.7*q)-wz*d*(1-.6*q)}tu-=wy*1.2;if(vh>5)tu+=cl((fw.z*PV.x-fw.x*PV.z)/vh,-.7,.7)*3}}
  if(P.tip)tf=tipping(on);
  PW.addScaledVector(ax,ta*dt).addScaledVector(up_,tu*dt).addScaledVector(fw,tf*dt);if(PW.lengthSq()>81)PW.setLength(9);
  PV.addScaledVector(fF,dt);if(PV.y>P.cap&&!(P.fT>0))PV.y-=(PV.y-P.cap)*Math.min(1,dt*26);PV.x*=1-.02*dt;PV.z*=1-.02*dt;PP.addScaledVector(PV,dt);
  dq.set(PW.x*dt/2,PW.y*dt/2,PW.z*dt/2,0).multiply(PQ);PQ.set(PQ.x+dq.x,PQ.y+dq.y,PQ.z+dq.z,PQ.w+dq.w).normalize();
  const fl=ground(PP.x,PP.z)+.35;if(PP.y<fl){PP.y=fl;PV.y=Math.max(0,PV.y)}return on}
 // kickers may throw the truck higher than anything else, 8-packs lift the nose, and backflip walls send it over
-function ramps(dt){P.capT-=dt;P.pk-=dt;P.cap=P.capT>0?11.6:P.pk>2.2?2.6:9;const nx=PP.x+fw.x*LZ,nz=PP.z+fw.z*LZ;for(const m of hills){if(!m.kind||P.over)continue;const u=along(m,nx,nz);if(u<-m.r||u>m.f+1||Math.abs(across(m,nx,nz))>m.w+.6)continue;const dot=fw.x*m.s+fw.z*m.c,v=PV.x*m.s+PV.z*m.c;if(dot<.45||v<4)continue;
+function ramps(dt){P.capT-=dt;P.pk-=dt;P.cap=P.capT>0?12.2:P.pk>2.2?2.6:9.6;const nx=PP.x+fw.x*LZ,nz=PP.z+fw.z*LZ;for(const m of hills){if(!m.kind||P.over)continue;const u=along(m,nx,nz);if(u<-m.r||u>m.f+1||Math.abs(across(m,nx,nz))>m.w+.6)continue;const dot=fw.x*m.s+fw.z*m.c,v=PV.x*m.s+PV.z*m.c;if(dot<.45||v<4)continue;
   if(m.kind=='kick')P.capT=.6;
   else if(m.kind=='pack'){if(u>-2.2&&P.pk<=0&&(WH[0].on||WH[1].on)){P.pk=3.2;ctl.wh=2.6;ctl.wa=1;P.act=Math.max(P.act,.5)}}
   else if(u>-1.9&&!P.fT&&v>5.5&&fw.y>.3&&Math.abs(ax.y)<.45){const p=Math.asin(cl(fw.y,-1,1));PV.x-=m.s*(v+3.4);PV.z-=m.c*(v+3.4);PV.y=10.4;PW.set(0,0,0);P.fT=fly();P.fA=clock;P.rot=p;P.wallF=1;P.rpm=1;header(1);dust(14)}}}
 const fly=()=>{let x=PP.x,y=PP.y,z=PP.z,v=PV.y,t=0;while(t<4){t+=.04;v-=G*.04;y+=v*.04;x+=PV.x*.04;z+=PV.z*.04;const q=edge(x,z)>-3;if(y<(q?0:terr(x,z))+1.95)break}return t};
-function reset(x,z,yaw,vx=0,vz=0){PP.set(x,terr(x,z)+1.8,z);PV.set(vx,0,vz);PW.set(0,0,0);PQ.setFromAxisAngle(UP,yaw);const f=vx*Math.sin(yaw)+vz*Math.cos(yaw);for(const w of WH){w.L=1.17;w.om=f/WR}Object.assign(P,{tip:0,tipT:0,tipMax:0,tipS:0,tipCd:0,lean:0,gone:0,gasp:0,crook:0,edgeT:0,gear:1,bt:0,bon:true,blip:0,gas:false,cut:0,cap:9,capT:0,pk:0,wallF:0,air:0,fT:0,rot:0,inv:0,sav:0,stuck:0,rev:0,wT:0,tum:0,over:0,told:0,act:0,cd:0,boost:0});ctl.wh=0;for(const w of WH)w.lm=null;sync()}
+function reset(x,z,yaw,vx=0,vz=0){PP.set(x,terr(x,z)+1.8,z);PV.set(vx,0,vz);PW.set(0,0,0);PQ.setFromAxisAngle(UP,yaw);const f=vx*Math.sin(yaw)+vz*Math.cos(yaw);for(const w of WH){w.L=1.17;w.om=f/WR}Object.assign(P,{tip:0,tipT:0,tipMax:0,tipS:0,tipCd:0,lean:0,gone:0,gasp:0,crook:0,edgeT:0,gear:1,bt:0,bon:true,blip:0,gas:false,cut:0,cap:9.6,capT:0,pk:0,wallF:0,air:0,fT:0,rot:0,inv:0,sav:0,stuck:0,rev:0,wT:0,tum:0,over:0,told:0,act:0,cd:0,boost:0});ctl.wh=0;for(const w of WH)w.lm=null;sync()}
 function sync(){axes();P.x=PP.x;P.y=PP.y;P.z=PP.z;P.vx=PV.x;P.vy=PV.y;P.vz=PV.z;if(up_.y>.4&&!P.fT)P.yaw=Math.atan2(fw.x,fw.z);P.up=up_.y}
 /* --- the driver's right foot: one long roar on the gas, stabs of throttle through turns and a few blips when it lifts, through a two-speed gearbox --- */
 // first gear launches, second is direct drive; the gear is held in the air so it never shifts on landing
@@ -554,7 +555,7 @@ function step(dt){clock+=dt;const t=TR[cur],playing=mode=='play'&&!P.over;P.vm=t
   else if(ptr.on&&!ptr.done){
    // a touch picks a direction in the arena, not on the screen, so the camera can swing behind the truck while the finger stays put
    if(ptr.ax==null||Math.hypot(ptr.x-ptr.ax,ptr.y-ptr.ay)>24){const[sx,sy]=scr();ptr.ax=ptr.x;ptr.ay=ptr.y;P.head=camYaw-Math.atan2(ptr.x-sx,sy-ptr.y)}want=P.head;go=1}P.spinning=donut;
-  const th=P.th=drive=='thumb'?thumb.read():null;P.pull=false;P.dn=1;if(th){go=1;if(th.pull&&Math.abs(th.side)>24&&(P.spun||spd<9)&&P.air<.3){donut=true;P.dn=th.side>0?-1:1}else P.pull=th.pull;want=P.yaw-th.s*.76}P.spun=donut;
+  const th=P.th=drive=='thumb'?thumb.read():null;P.pull=false;P.dn=1;if(th){go=1;if(th.pull&&Math.abs(th.side)>24&&(P.spun||spd<9)&&P.air<.3){donut=true;P.dn=th.side>0?-1:1}else P.pull=th.pull;want=P.yaw-th.s*.79}P.spun=donut;
   const kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),ky=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0);if(kx||ky){want=ky<0&&!kx?P.yaw-3:P.yaw-kx*1.1;go=1}
   if(keys.Shift){donut=P.air<.3;P.dn=1}}
  const f=PV.dot(fw),gnd=P.air<.1;let err=want===null?0:Math.atan2(Math.sin(want-P.yaw),Math.cos(want-P.yaw));
@@ -565,7 +566,7 @@ function step(dt){clock+=dt;const t=TR[cur],playing=mode=='play'&&!P.over;P.vm=t
  if(!gnd)a=go||P.fT>0?10:-2;// low-end torque: paddle tyres dig in hardest from a standstill, easing off by about 60% of top speed
  ctl.dig=go&&!donut&&!back&&Math.abs(err)<.6?1+1.1*(1-cl((f-7)/12)):1;
  ctl.a=a;ctl.brake=br;ctl.go=go||donut?1:0;ctl.donut=donut;ctl.wh=Math.max(0,ctl.wh-dt);if(!ctl.wh)ctl.wa=0;
- const ts=donut?.5*P.dn:cl(err*1.1-PW.y*.22,-.5,.5)*(back?-1:1)*(1-.45*cl((Math.abs(f)-10)/16));ctl.st+=(ts-ctl.st)*cl(dt*6);ctl.yr=donut?3.9*P.dn:go?cl(err*2.1,-1.7,1.7):0;
+ const ts=donut?.5*P.dn:cl(err*1.2-PW.y*.22,-.54,.54)*(back?-1:1)*(1-.45*cl((Math.abs(f)-10)/16));ctl.st+=(ts-ctl.st)*cl(dt*6);ctl.yr=donut?3.9*P.dn:go?cl(err*2.25,-1.82,1.82):0;
  if(donut){const k=1-1.6*dt;PV.x*=k;PV.z*=k;P.donA+=Math.max(0,PW.y*P.dn)*dt;if(P.donA>2*PI){P.donA-=2*PI;P.don++;wow(P.don>2?'Mega donut':'Donut',80+P.don*20,9)}}else{P.don=0;P.donA=0}
  ramps(dt);
  const vy0=PV.y,rl0=ax.y,lt0=PV.dot(ax),wz0=PW.dot(fw),air0=P.air;let on=0;bodyHit=0;hitV=wallV=0;P.tipS=go?cl(err/.42,-1,1):0;
@@ -615,7 +616,7 @@ function tilt(dt,on,roll,lat,wz,air,vy){
   // touching down: low side, sideways slide and a hard drop all add up
   if(on&&air>.3&&vy<-2&&P.up>.3&&!(P.fT>0)){const b=-roll*1.55+lat*.05,B=Math.abs(b)+cl((-vy-8)/5)*.12+R(-.1,.1);if(B>TIP.edge)tipUp(Math.sign(b),(B-TIP.edge)/.55)}
   // running along the side of a ramp or over the end of a car with one side in the air
-  const L=WH[0].on||WH[2].on,Q=WH[1].on||WH[3].on;P.edgeT=L!=Q&&Math.abs(ax.y)>.5&&Math.hypot(P.vx,P.vz)>8?P.edgeT+dt:0;if(P.edgeT>.2){P.edgeT=0;tipUp(-Math.sign(ax.y),cl((Math.abs(ax.y)-.6)*2))}
+  const L=WH[0].on||WH[2].on,Q=WH[1].on||WH[3].on;P.edgeT=L!=Q&&Math.abs(ax.y)>.56&&Math.hypot(P.vx,P.vz)>8?P.edgeT+dt:0;if(P.edgeT>.2){P.edgeT=0;tipUp(-Math.sign(ax.y),cl((Math.abs(ax.y)-.6)*2))}
   // already going over for any other reason: slow it to a teeter so there is always a moment to save it
   if(on&&L!=Q&&!P.gone&&!(P.fT>0)&&P.up>.35){const d=-Math.sign(ax.y),w=-PW.dot(fw)*d;if(Math.abs(ax.y)>.62&&w>.15)tipUp(d,0,true)}
   return}
