@@ -1,0 +1,121 @@
+// Drives the real game in a headless browser and checks the things that have gone wrong before.
+// Set CHROME_PATH to use an installed Chrome instead of `npx playwright install chromium`.
+import { chromium } from 'playwright';
+import { serve } from './serve.mjs';
+
+const server = await serve();
+const origin = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || undefined,
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
+const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
+const problems = [];
+let failed = 0;
+const check = (name, ok, detail = '') => {
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail === '' ? '' : `  (${detail})`}`);
+};
+page.on('pageerror', e => problems.push(e.message));
+page.on('requestfailed', r => problems.push(`request failed: ${r.url()}`));
+page.on('response', r => r.status() >= 400 && !r.url().endsWith('/favicon.ico') && problems.push(`${r.status()} ${r.url()}`));
+page.on('request', r => /^https?:/.test(r.url()) && !r.url().startsWith(origin) && problems.push(`outside request: ${r.url()}`));
+
+try {
+  await page.goto(origin);
+  await page.waitForFunction('window.__g', null, { timeout: 90000 });
+  await page.evaluate(() => {
+    window.__hold = 1; // stop the live loop; the tests step the clock themselves
+    __g.begin();
+    window.steps = n => { for (let i = 0; i < n; i++) __g.step(1 / 60); };
+    window.vec = (x, y, z) => new __g.PP.constructor(x, y, z);
+    window.fresh = (truck, ...at) => { __g.begin(); __g.choose(truck); __g.reset(...at); };
+  });
+
+  // Holding a finger at any angle must turn the truck that far, then drive straight (no endless circles).
+  for (const deg of [30, 90, 180, -90]) {
+    const turned = await page.evaluate(deg => {
+      fresh(0, -20, 20, Math.PI / 2, 8, 0);
+      for (let i = 0; i < 90; i++) __g.camera(1 / 60);
+      let total = 0, last = __g.P.yaw;
+      for (let i = 0; i < 300; i++) {
+        __g.camera(1 / 60);
+        __g.cam.updateMatrixWorld();
+        const p = vec(__g.P.x, __g.P.y + 1.6, __g.P.z).project(__g.cam), a = deg * Math.PI / 180;
+        Object.assign(__g.ptr, { on: true, truck: false, done: false, x: (p.x + 1) / 2 * innerWidth + Math.sin(a) * 150, y: (1 - p.y) / 2 * innerHeight - Math.cos(a) * 150 });
+        steps(1);
+        total += Math.atan2(Math.sin(__g.P.yaw - last), Math.cos(__g.P.yaw - last));
+        last = __g.P.yaw;
+      }
+      __g.ptr.on = false;
+      return Math.round(Math.abs(total) * 180 / Math.PI);
+    }, deg);
+    check(`steering settles at ${deg} degrees`, turned < 215, `turned ${turned}`);
+  }
+
+  // Straight runs over the ramps stay upright and at a believable height.
+  for (const [name, at] of [['centre jump', [-37, 0, Math.PI / 2, 0, 0]], ['car lane', [-34, -27, Math.PI / 2, 18, 0]], ['bus lane', [-34, 27, Math.PI / 2, 18, 0]], ['end jumps', [-49, -28, 0, 0, 14]]]) {
+    const r = await page.evaluate(at => {
+      fresh(3, ...at);
+      __g.keys.ArrowUp = 1;
+      let up = 1, high = 0;
+      for (let i = 0; i < 300; i++) { steps(1); up = Math.min(up, __g.P.up); high = Math.max(high, __g.P.y - 1.7 - __g.terr(__g.P.x, __g.P.z)); }
+      __g.keys.ArrowUp = 0;
+      return { up, high };
+    }, at);
+    check(`${name} lands upright`, r.up > .5 && r.high < 6, `lowest tilt ${r.up.toFixed(2)}, height ${r.high.toFixed(1)}`);
+  }
+
+  // Every truck can land a backflip off the centre jump.
+  for (let truck = 0; truck < 5; truck++) {
+    const flips = await page.evaluate(truck => {
+      fresh(truck, -37, 0, Math.PI / 2, 0, 0);
+      __g.keys.ArrowUp = 1;
+      const before = __g.P.flips;
+      for (let i = 0; i < 400 && __g.P.air <= .12; i++) steps(1);
+      __g.action();
+      steps(240);
+      __g.keys.ArrowUp = 0;
+      return __g.P.flips - before;
+    }, truck);
+    check(`truck ${truck + 1} lands a backflip`, flips === 1);
+  }
+
+  // A truck dropped on its side or roof settles, then gets back on its wheels.
+  for (const roll of [1.57, 2.6, 3.14]) {
+    const r = await page.evaluate(roll => {
+      fresh(0, -20, 19, Math.PI / 2, 0, 0);
+      __g.PQ.multiply(new __g.PQ.constructor().setFromAxisAngle(vec(0, 0, 1), roll));
+      __g.PP.y = 3.4;
+      let bounces = 0, dir = 0;
+      for (let i = 0; i < 240; i++) { steps(1); const s = Math.sign(__g.P.vy); if (Math.abs(__g.P.vy) > 1 && s !== dir) { bounces++; dir = s; } }
+      return { up: __g.P.up, bounces };
+    }, roll);
+    check(`recovers from a ${roll} rad roll`, r.up > .95 && r.bounces <= 5, `${r.bounces} bounces`);
+  }
+
+  // Two minutes of random driving never breaks the simulation or leaves the arena.
+  const bad = await page.evaluate(() => {
+    fresh(0, -37, 0, Math.PI / 2);
+    let bad = 0, a = 0;
+    for (let i = 0; i < 7100; i++) {
+      if (i % 60 === 0) { a = (Math.random() * 2 - 1) * 1.5; if (Math.random() < .3) __g.action(); if (Math.random() < .05) __g.choose(Math.random() * 5 | 0); }
+      __g.keys.ArrowUp = Math.abs(a) < .5; __g.keys.ArrowLeft = a > .5; __g.keys.ArrowRight = a < -.5;
+      steps(1);
+      const P = __g.P;
+      if (!isFinite(P.x + P.y + P.z) || P.y < -1 || Math.abs(P.x) > 66 || Math.abs(P.z) > 45) bad++;
+    }
+    __g.keys.ArrowUp = __g.keys.ArrowLeft = __g.keys.ArrowRight = 0;
+    return bad;
+  });
+  check('two minutes of random driving', bad === 0);
+
+  await page.evaluate(() => { fresh(0, -37, 0, Math.PI / 2); steps(60); __g.draw(1 / 60); });
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  check('fonts are bundled', await page.evaluate(() => [...document.fonts].some(f => /Bowlby/.test(f.family) && f.status === 'loaded')));
+  check('no errors or outside requests', problems.length === 0, problems.join('; '));
+} finally {
+  await browser.close();
+  server.close();
+}
+process.exitCode = failed ? 1 : 0;

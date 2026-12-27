@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Stadium Stompers</title>
+<meta name="claude:search" content="A playable 3D monster truck arena game for kids. Drive five original monster trucks with realistic suspension physics around a dirt stadium, crush cars, jump ramps, do flips and donuts, and earn points by getting the crowd excited. Touch controls for phones, with engine and crowd sound. Arcade stunt driving game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="c" aria-label="Monster truck arena"></canvas>
+<div id="hud" hidden>
+ <div id="top">
+  <div id="score" class="big">0</div>
+  <div id="mid"><div id="meter" role="meter" aria-label="Crowd excitement" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div><div id="mult" class="big">x1</div></div></div>
+  <div id="right"><span id="time" class="big">2:00</span><button id="snd" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path class="w" d="M16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/><path class="x" d="M17 9.500l5 5m0-5l-5 5"/></svg></button></div>
+ </div>
+ <div id="pops" class="big" aria-live="polite"></div>
+</div>
+<div id="start" class="card"><h1 class="big">Stadium<br>Stompers</h1><div><div id="name" class="big"></div><button id="go" class="go big">Start the show</button></div></div>
+<div id="end" class="card"><div id="cups"></div><div id="final" class="big">0</div><div id="best"></div><button id="again" class="go big">Go again</button></div>
+<div id="pick" role="group" aria-label="Trucks"></div>
+<div id="load" class="big">Warming up the engines</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script></body></html>
