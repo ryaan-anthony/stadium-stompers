@@ -16,12 +16,12 @@ It needs no build step and no internet connection.
 
 | Do this | Truck does this |
 | --- | --- |
-| Touch the arena | Drives toward your finger; the newest finger wins |
+| Touch the arena | Drives that way, with the camera following. Slide or touch again to change direction; the newest finger wins |
 | Tap the truck | Wheelie and its special effect, or a backflip in mid-air |
 | Hold the truck while it's stopped or slow | Donuts |
-| Tap a truck picture | Switches trucks |
+| Tap a truck picture between rounds | Picks the truck for the next round |
 
-On a keyboard: arrow keys to drive, space for tricks, shift for donuts, 1 to 5 to switch trucks.
+On a keyboard: arrow keys to drive, space for tricks, shift for donuts, 1 to 5 to pick a truck between rounds.
 
 ## What's where
 

@@ -23,6 +23,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 .pop b{color:var(--sun);font-weight:400}
 @keyframes pop{0%{transform:scale(.3);opacity:0}14%{transform:scale(1.15);opacity:1}26%{transform:scale(1)}75%{opacity:1;transform:translateY(-22px)}100%{opacity:0;transform:translateY(-54px)}}
 #pick{position:fixed;display:flex;gap:8px;z-index:3}
+#pick[hidden]{display:none!important}
 #pick button{width:74px;height:58px;border-radius:14px;background:#150f30b0;border:3px solid #ffffff55;overflow:hidden;transition:transform .12s}
 #pick button[aria-pressed=true]{background:var(--sun);border-color:#fff;transform:scale(1.1)}
 #pick img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}

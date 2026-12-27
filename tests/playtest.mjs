@@ -29,29 +29,48 @@ try {
     __g.begin();
     window.steps = n => { for (let i = 0; i < n; i++) __g.step(1 / 60); };
     window.vec = (x, y, z) => new __g.PP.constructor(x, y, z);
-    window.fresh = (truck, ...at) => { __g.begin(); __g.choose(truck); __g.reset(...at); };
+    window.fresh = (truck, ...at) => { __g.begin(); __g.swap(truck); __g.reset(...at); };
   });
 
-  // Holding a finger at any angle must turn the truck that far, then drive straight (no endless circles).
+  // Holding a finger still must turn the truck that far and then drive straight (no endless circles),
+  // while the camera swings in behind it without waiting for the finger to lift.
   for (const deg of [30, 90, 180, -90]) {
-    const turned = await page.evaluate(deg => {
+    const r = await page.evaluate(deg => {
       fresh(0, -8, 23, Math.PI / 2, 8, 0);
       for (let i = 0; i < 90; i++) __g.camera(1 / 60);
+      __g.cam.updateMatrixWorld();
+      const p = vec(__g.P.x, __g.P.y + 1.6, __g.P.z).project(__g.cam), a = deg * Math.PI / 180;
+      Object.assign(__g.ptr, { on: true, truck: false, done: false, ax: null, x: (p.x + 1) / 2 * innerWidth + Math.sin(a) * 150, y: (1 - p.y) / 2 * innerHeight - Math.cos(a) * 150 });
+      const wrap = v => Math.atan2(Math.sin(v), Math.cos(v)), degrees = v => Math.round(Math.abs(v) * 180 / Math.PI);
       let total = 0, last = __g.P.yaw;
-      for (let i = 0; i < 300; i++) {
+      for (let i = 0; i < 180; i++) {
+        steps(1);
         __g.camera(1 / 60);
         __g.cam.updateMatrixWorld();
-        const p = vec(__g.P.x, __g.P.y + 1.6, __g.P.z).project(__g.cam), a = deg * Math.PI / 180;
-        Object.assign(__g.ptr, { on: true, truck: false, done: false, x: (p.x + 1) / 2 * innerWidth + Math.sin(a) * 150, y: (1 - p.y) / 2 * innerHeight - Math.cos(a) * 150 });
-        steps(1);
-        total += Math.atan2(Math.sin(__g.P.yaw - last), Math.cos(__g.P.yaw - last));
+        total += wrap(__g.P.yaw - last);
         last = __g.P.yaw;
       }
       __g.ptr.on = false;
-      return Math.round(Math.abs(total) * 180 / Math.PI);
+      return { turned: degrees(total), behind: degrees(wrap(__g.s.camYaw - __g.P.yaw)) };
     }, deg);
-    check(`steering settles at ${deg} degrees`, turned < 215, `turned ${turned}`);
+    check(`holding ${deg} degrees turns once, camera follows`, Math.abs(r.turned - Math.abs(deg)) < 25 && r.behind < 20, `turned ${r.turned}, camera off by ${r.behind}`);
   }
+
+  // Trucks are locked in during a round and can be picked again afterwards.
+  const picker = await page.evaluate(() => {
+    fresh(0, -46, 0, Math.PI / 2);
+    const name = () => document.querySelector('#pick [aria-pressed=true]').ariaLabel, first = name();
+    const button = document.querySelectorAll('#pick button')[3], shown = () => getComputedStyle(document.getElementById('pick')).display !== 'none';
+    const during = shown();
+    button.click();
+    const locked = name() === first;
+    __g.time = .001;
+    steps(2);
+    const after = shown();
+    button.click();
+    return { during, locked, after, picked: name() };
+  });
+  check('trucks only switch between rounds', !picker.during && picker.locked && picker.after && picker.picked === 'Moonshot');
 
   // Straight runs over the ramps stay upright and at a believable height.
   for (const [name, at] of [['centre jump', [-46, 0, Math.PI / 2, 0, 0]], ['car lane', [-39, -32, Math.PI / 2, 18, 0]], ['bus lane', [-33, 32, Math.PI / 2, 18, 0]], ['end jumps', [-59, -34, 0, 0, 14]]]) {
@@ -135,7 +154,7 @@ try {
     fresh(0, -46, 0, Math.PI / 2);
     let bad = 0, a = 0;
     for (let i = 0; i < 7100; i++) {
-      if (i % 60 === 0) { a = (Math.random() * 2 - 1) * 1.5; if (Math.random() < .3) __g.action(); if (Math.random() < .05) __g.choose(Math.random() * 5 | 0); }
+      if (i % 60 === 0) { a = (Math.random() * 2 - 1) * 1.5; if (Math.random() < .3) __g.action(); }
       __g.keys.ArrowUp = Math.abs(a) < .5; __g.keys.ArrowLeft = a > .5; __g.keys.ArrowRight = a < -.5;
       steps(1);
       const P = __g.P;
